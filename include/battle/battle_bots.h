@@ -17,6 +17,12 @@ void battle_bot_select_part(u32 rec, u32 part);
 u32 bot_can_medachange(u32 rec);
 u32 bot_medachange_toggle(u32 rec);
 void bot_medachange_tick(u32 rec);
+#define NAVI_MOD_PROX 1
+#define NAVI_MOD_REMOTE 2
+void navi_mod_add(u32 rec, u32 type, s32 value, u32 actions, u32 self);
+s32 navi_mod_sum(u32 rec, u32 type);
+void navi_mod_tick(u32 rec);
+u32 navi_drive_effect_apply(void);
 #endif
 void battle_bot_advance_rotation(u32 rec);
 void copy_team_slots_to_battle_bots(void);

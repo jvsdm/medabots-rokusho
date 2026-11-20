@@ -150,6 +150,16 @@ void action_phase_resolve_command(void) {
 }
 
 void action_phase_goto_end_check(void) {
+#ifdef NAVI_MOLDS
+    // efeito extra do Drive usado (Shock/Vacuum/Booster): aplica uma vez e mostra a mensagem; o 0x21 volta para ca
+    u32 msg = navi_drive_effect_apply();
+
+    if (msg) {
+        gBattleWork.messageId = msg;
+        gGameSubState = 0x21;
+        return;
+    }
+#endif
     gGameSubState = 0x40;
 }
 
@@ -244,6 +254,8 @@ void action_phase_end_check(void) {
     increment_medal_skill_level(gBattleWork.actor);
 #ifdef NAVI_MOLDS
     bot_medachange_tick(gBattleWork.actor);
+    navi_mod_tick(gBattleWork.actor);
+    gBattleBots[gBattleWork.actor].naviEffectDone = 0;
 #endif
     battle_action_cleanup(gBattleWork.actor);
     gGameWork.battleResult = 0;

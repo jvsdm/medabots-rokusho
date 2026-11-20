@@ -1284,6 +1284,8 @@ extern const u8 gNaviSpriteNodeDescs[];  // tabela de moldes do Navi (mesmos IDs
 extern const u8 gNaviMedachange[];       // por id de bot: 1 = as pernas tem forma de Medachange
 extern const u8 sMedachangeLabel[], sMedachangeBackLabel[];   // rotulos da cruz de MF
 extern const u8 sMedachangeOnMsg[], sMedachangeOffMsg[];      // mensagens da luta
+extern const u8 gNaviDrives[];  // [forma - 1][drive 0..2][5]: tecnica (0xFF = sem), tipo, acerto, forca, efeito
+extern const u8 sNaviProxDownMsg[], sNaviRemoteDownMsg[], sNaviProxUpMsg[];
 #endif
 extern const struct TextBufTable4
     gTextBufferPtrs;                   // the 4 text buffers 0x030004DE + 0x14 * n (copy_string_to_text_buffer)

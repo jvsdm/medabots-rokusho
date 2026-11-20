@@ -107,6 +107,8 @@ u32 battle_message_print(u32 msg) {
 #ifdef NAVI_MOLDS
         if (msg == 0xF0 || msg == 0xF1)   // Medachange (fora da tabela original)
             done = run_message(msg == 0xF0 ? sMedachangeOnMsg : sMedachangeOffMsg);
+        else if (msg >= 0xF2 && msg <= 0xF4)   // efeitos dos Drives do Navi
+            done = run_message(msg == 0xF2 ? sNaviProxDownMsg : msg == 0xF3 ? sNaviRemoteDownMsg : sNaviProxUpMsg);
         else
 #endif
         done = run_message(gBattleMessages[msg]);

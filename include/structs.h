@@ -913,7 +913,14 @@ struct BattleBot {
     u8 medachangeTurns;    // Medachange (Navi): acoes restantes na forma (0 = forma normal)
     u8 medachangePending;  // escolheu Medachange na cruz de MF (executa no lugar do Charge MF)
     u8 medachangeFresh;    // a acao que acabou foi a propria troca (nao conta turno)
-    u8 fillerE7[0x19];
+    // Modificadores do Navi (efeitos aproximados dos Drives: Shock, Vacuum, Booster...): tipo (NAVI_MOD_*), valor,
+    // acoes restantes do bot; bit i de naviModFresh = o slot i foi posto pelo proprio bot nesta acao (nao gasta agora)
+    u8 naviModType[3];
+    s8 naviModValue[3];
+    u8 naviModLeft[3];
+    u8 naviModFresh;
+    u8 naviEffectDone; // o efeito extra do Drive desta acao ja foi aplicado (action_phase_goto_end_check)
+    u8 fillerF1[0xE];
 #else
     u8 fillerE2[0x1E];
 #endif

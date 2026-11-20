@@ -366,6 +366,16 @@ void calc_battle_action_speed(u32 rec, u32 part) {
         battle->success += gBattleBots[rec].parts[3].remoteness;
     else
         battle->success += gBattleBots[rec].parts[3].proximity;
+#ifdef NAVI_MOLDS
+    {   // modificadores do Navi (Shock/Vacuum/Booster): proximity / remoteness temporarios, acerto nunca abaixo de 0
+        s32 mod = navi_mod_sum(rec, skill_type_is_remote(gBattleBots[rec].parts[part].data[2]) ? NAVI_MOD_REMOTE
+                                                                                                 : NAVI_MOD_PROX);
+        if (mod < 0)
+            subtract_s16_floored(&battle->success, -mod);
+        else
+            battle->success += mod;
+    }
+#endif
 }
 
 void apply_battle_bot_damage_reduction(u32 rec) {

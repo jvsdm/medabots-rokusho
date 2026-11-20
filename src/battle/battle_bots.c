@@ -367,6 +367,36 @@ static u32 medachange_boost(u32 v) {
     return v > 0xFF ? 0xFF : v;
 }
 
+// Drive A/B/C da forma (gNaviDrives) no lugar da tecnica, tipo, acerto e forca de H/R/L; volta = bytes da tabela de
+// pecas (gMedapartData: 16 B por peca e tipo).
+static const u8 *bot_drive(u32 rec, u32 k) {
+    u32 form = gNaviMedachange[gBattleBots[rec].parts[3].partId];
+
+    return &gNaviDrives[((form - 1) * 3 + k) * 5];
+}
+
+static void bot_drives_set(u32 rec, u32 on) {
+    u32 k;
+
+    for (k = 0; k < 3; k++) {
+        struct BattlePart *p = &gBattleBots[rec].parts[k];
+        const u8 *d = bot_drive(rec, k);
+        const u8 *orig = &gMedapartData[(p->partId * 4 + k) * 16];
+
+        if (on && d[0] != 0xFF) {
+            p->data[1] = d[0];
+            p->data[2] = d[1];
+            p->data[5] = d[2];
+            p->data[6] = d[3];
+        } else if (!on) {
+            p->data[1] = orig[1];
+            p->data[2] = orig[2];
+            p->data[5] = orig[5];
+            p->data[6] = orig[6];
+        }
+    }
+}
+
 // Entra ou sai da forma; devolve 1 se entrou.
 u32 bot_medachange_toggle(u32 rec) {
     struct BattlePart *legs = &gBattleBots[rec].parts[3];
@@ -376,12 +406,97 @@ u32 bot_medachange_toggle(u32 rec) {
         gBattleBots[rec].medachangeFresh = 1;
         legs->propulsion = medachange_boost(legs->data[5]);
         legs->evasion = medachange_boost(legs->data[6]);
+        bot_drives_set(rec, 1);
         return 1;
     }
     gBattleBots[rec].medachangeTurns = 0;
     gBattleBots[rec].medachangeFresh = 0;
+    bot_drives_set(rec, 0);
     bot_restore_leg_stats(rec);
     bot_halve_broken_leg_stats(rec);
+    return 0;
+}
+
+// ---- Modificadores do Navi (pc/research/NAVI_ACOES_PLANO.md, "Aproximacoes") ----
+// Mesmo tipo renova (nao acumula); sem vaga, troca o slot 0. self = posto pelo proprio bot nesta acao: a primeira
+// contagem (no fim desta acao) nao gasta, entao "1 acao" vale na proxima acao dele.
+void navi_mod_add(u32 rec, u32 type, s32 value, u32 actions, u32 self) {
+    struct BattleBot *b = &gBattleBots[rec];
+    u32 i, slot = 3;
+
+    for (i = 0; i < 3; i++)
+        if (b->naviModType[i] == type)
+            slot = i;
+    for (i = 0; slot == 3 && i < 3; i++)
+        if (b->naviModType[i] == 0)
+            slot = i;
+    if (slot == 3)
+        slot = 0;
+    b->naviModType[slot] = type;
+    b->naviModValue[slot] = value;
+    b->naviModLeft[slot] = actions;
+    if (self)
+        b->naviModFresh |= 1 << slot;
+    else
+        b->naviModFresh &= ~(1 << slot);
+}
+
+s32 navi_mod_sum(u32 rec, u32 type) {
+    struct BattleBot *b = &gBattleBots[rec];
+    s32 sum = 0;
+    u32 i;
+
+    for (i = 0; i < 3; i++)
+        if (b->naviModType[i] == type && b->naviModLeft[i])
+            sum += b->naviModValue[i];
+    return sum;
+}
+
+// Fim de cada acao do bot: cada slot gasta 1 (menos os postos nesta acao por ele mesmo).
+void navi_mod_tick(u32 rec) {
+    struct BattleBot *b = &gBattleBots[rec];
+    u32 i;
+
+    for (i = 0; i < 3; i++) {
+        if (b->naviModType[i] == 0)
+            continue;
+        if (b->naviModFresh & (1 << i)) {
+            b->naviModFresh &= ~(1 << i);
+            continue;
+        }
+        if (b->naviModLeft[i] == 0 || --b->naviModLeft[i] == 0)
+            b->naviModType[i] = 0;
+    }
+}
+
+// Efeito extra do Drive usado nesta acao (uma vez por acao). Devolve a mensagem (0xF2..0xF4) ou 0.
+#define NAVI_EFFECT_AMOUNT 16
+u32 navi_drive_effect_apply(void) {
+    u32 actor = gBattleWork.actor, target = gBattleWork.target;
+    struct BattleBot *a = &gBattleBots[actor];
+    u32 act = a->chosenAction;
+
+    if (a->naviEffectDone || a->medachangeTurns == 0 || act < 1 || act > 3)
+        return 0;
+    a->naviEffectDone = 1;
+    switch (bot_drive(actor, act - 1)[4]) {
+    case 1: // Shock: empurrado para longe, o golpe de perto do alvo piora ate a proxima acao dele
+        if (target == actor || target > 5 || (gBattleBots[target].hitFlags & 0x10))
+            return 0;
+        navi_mod_add(target, NAVI_MOD_PROX, -NAVI_EFFECT_AMOUNT, 1, 0);
+        return 0xF2;
+    case 2: // Vacuum: puxado para perto, o tiro do alvo piora ate a proxima acao dele
+        if (target == actor || target > 5 || (gBattleBots[target].hitFlags & 0x10))
+            return 0;
+        navi_mod_add(target, NAVI_MOD_REMOTE, -NAVI_EFFECT_AMOUNT, 1, 0);
+        return 0xF3;
+    case 3: // Booster: o proximo golpe de perto do proprio bot acerta melhor (1 turno)
+        navi_mod_add(actor, NAVI_MOD_PROX, NAVI_EFFECT_AMOUNT, 1, 1);
+        return 0xF4;
+    case 4: // Scope: o proximo tiro do proprio bot acerta melhor (1 turno)
+        navi_mod_add(actor, NAVI_MOD_REMOTE, NAVI_EFFECT_AMOUNT, 1, 1);
+        return 0xF4;
+    }
     return 0;
 }
 
