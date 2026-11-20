@@ -178,7 +178,7 @@ void load_battle_sprite_tiles(u32 id, s32 kind, s32 slot) {
 
 void render_battle_medapart_list(u32 mode) {
     s32 n = 4;
-    u8 ids[n];
+    medapart_id_t ids[n];
     u8 counts[n];
     u8 genders[n];
     u32 prices[n];
