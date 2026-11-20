@@ -1,6 +1,8 @@
 #ifndef GUARD_STRUCTS_H
 #define GUARD_STRUCTS_H
 
+#include "constants/medaparts.h"
+
 // Structures that are not understood yet. Fields are named by offset.
 
 // Sound sequence track (sound_seq.c), 0x74 bytes; seqPos is the read pointer into the sequence data.
@@ -1701,6 +1703,9 @@ struct SaveData {
     u8 flags;        // bits 0-1 gOptionTimeLimit, bit 2 gOptionSkipMessages, bits 3-4 gOptionBattleMusic, bit 5
                      // gSaveStatus.linkIntroSeen
     u8 filler1CB9[3];
+#if NUM_MEDABOTS > 240
+    u8 medapartsExtra[MEDAPART_INV_SIZE - 0x780]; // inventario alem das 240 vagas que cabem em medaparts (byte a byte)
+#endif
 };
 
 // One Medaroad race (gRaces, by gRaceId): the field and the two rival teams.

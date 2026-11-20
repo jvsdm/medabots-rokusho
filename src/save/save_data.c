@@ -84,7 +84,7 @@ void load_save_data(struct SaveData *save) {
         gMedapartInventory[i] = save->medaparts[i];
 #else
     for (i = 0; i < MEDAPART_INV_SIZE; i++)
-        gMedapartInventory[i] = ((u8 *)save->medaparts)[i];
+        gMedapartInventory[i] = i < 0x780 ? ((u8 *)save->medaparts)[i] : save->medapartsExtra[i - 0x780];
 #endif
     for (i = 0; i < 9; i++)
         gTeamSlots[i] = save->team[i];
@@ -115,7 +115,12 @@ void serialize_save_data(struct SaveData *save) {
         save->medaparts[i] = gMedapartInventory[i];
 #else
     for (i = 0; i < MEDAPART_INV_SIZE; i++)
-        ((u8 *)save->medaparts)[i] = gMedapartInventory[i];
+    {
+        if (i < 0x780)
+            ((u8 *)save->medaparts)[i] = gMedapartInventory[i];
+        else
+            save->medapartsExtra[i - 0x780] = gMedapartInventory[i];
+    }
 #endif
     for (i = 0; i < 9; i++)
         save->team[i] = gTeamSlots[i];
@@ -140,7 +145,11 @@ s32 validate_save_data(struct SaveData *save) {
     u16 sum;
     u32 check_value; // the empty-name flag, then the stored checksum (one variable in the original)
 
+#if NUM_MEDABOTS > 240
+    n = (sizeof(struct SaveData) + 7) / 8; // blocos de 8 B da EEPROM (1024 no chip de 8 KB)
+#else
     n = 920;
+#endif
     dst = (u16 *)save;
     for (i = 0; i < n; i++) {
         ReadEepromDword(i, buf);
@@ -194,7 +203,11 @@ static s32 write_save_to_eeprom(u16 *src, u32 force) {
     u16 changed;
     u32 j;
 
+#if NUM_MEDABOTS > 240
+    n = (sizeof(struct SaveData) + 7) / 8; // blocos de 8 B da EEPROM (1024 no chip de 8 KB)
+#else
     n = 920;
+#endif
     if ((u8)force) {
         for (i = 0; i < n; i++) {
             buf[0] = *src++;
