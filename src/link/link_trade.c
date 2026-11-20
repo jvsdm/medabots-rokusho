@@ -44,7 +44,7 @@ static void medapart_trade_init_sprite_tree(u32 side) {
     }
 }
 
-void load_medapart_sprite_animation(u8 id, u8 kind, u32 which) {
+void load_medapart_sprite_animation(medapart_id_t id, u8 kind, u32 which) {
     struct SpriteTree *obj = (struct SpriteTree *)SPRITE_TREE_ADDR;
     u8 x, y;
 
@@ -340,15 +340,15 @@ void medapart_trade_exchange_parts(void) {
     run_message(gLinkMenuMessages[15]);
     packets = &gLinkPackets;
     w = gMenuWork;
-    packets->sendData = w->own_part_id | (w->own_part_kind << 8) | 0x4000;
+    packets->sendData = LINK_PART_PACKET(w->own_part_id, w->own_part_kind);
     packet0 = packets->recv[0][1];
     packet1 = packets->recv[1][1];
     if ((packet0 & 0xC000) == 0x4000 && (packet1 & 0xC000) == (packet0 & 0xC000)) {
         if (gLinkPlayerId) {
-            w->partner_part_id = packet0 & 0x7F;
+            w->partner_part_id = LINK_PART_ID(packet0);
             gMenuWork->partner_part_kind = (packet0 >> 8) & 3;
         } else {
-            w->partner_part_id = packet1 & 0x7F;
+            w->partner_part_id = LINK_PART_ID(packet1);
             gMenuWork->partner_part_kind = (packet1 >> 8) & 3;
         }
         medapart_trade_init_sprite_tree(1);

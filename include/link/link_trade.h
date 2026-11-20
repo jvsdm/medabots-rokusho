@@ -3,6 +3,6 @@
 
 // Link trade scenes: Medapart trade (state 16) and Medal exchange (state 17)
 
-void load_medapart_sprite_animation(u8 id, u8 kind, u32 which);
+void load_medapart_sprite_animation(medapart_id_t id, u8 kind, u32 which);
 
 #endif // GUARD_LINK_LINK_TRADE_H

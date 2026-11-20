@@ -531,11 +531,11 @@ void prize_game_transfer_part(void) {
     gGameWork.stepTimer++;
     prize_game_pick_prize_part();
     if (gGameWork.battleResult == 1)
-        medapart_add_quantity(gBattleWork.prizePart, (gBattleWork.prizeSlots + 0)[gBattleWork.prizeRow], 1);
+        medapart_add_quantity(PRIZE_PART, (gBattleWork.prizeSlots + 0)[gBattleWork.prizeRow], 1);
     else
         team_lose_equipped_part(gBattleWork.prizeMedal, (gBattleWork.prizeSlots + 0)[gBattleWork.prizeRow]);
     copy_bytes_short(
-        (const void *)gMedapartNames[0][gBattleWork.prizePart * 4 + gBattleWork.prizeSlots[gBattleWork.prizeRow]],
+        (const void *)gMedapartNames[0][PRIZE_PART * 4 + gBattleWork.prizeSlots[gBattleWork.prizeRow]],
         gGameWork.textBuf, 0xF);
     gGameSubState++;
 }
@@ -876,7 +876,7 @@ void prize_game_pick_prize_part(void) {
     for (i = 0; i <= 2; i++) {
         if (gBattleBots[base + pick].present != 0) {
             gBattleWork.prizeMedal = gBattleBots[base + pick].teamSlot;
-            gBattleWork.prizePart = gBattleBots[base + pick].parts[gBattleWork.prizeSlots[gBattleWork.prizeRow]].partId;
+            SET_PRIZE_PART(gBattleBots[base + pick].parts[gBattleWork.prizeSlots[gBattleWork.prizeRow]].partId);
             return;
         }
         if (pick == 2)

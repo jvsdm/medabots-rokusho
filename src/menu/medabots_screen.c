@@ -730,7 +730,7 @@ void team_select_link_exchange_bots(void) {
         if (++gGameWork.stepTimer == 4) {
             gGameWork.stepTimer = 0;
             work->linkSendToggle ^= 1;
-            if (++work->scratchValue == 0x48) {
+            if (++work->scratchValue == LINK_BOT_BYTES) {
                 work->scratch++;
                 work->scratchValue = 0;
             }
@@ -741,9 +741,14 @@ void team_select_link_exchange_bots(void) {
 
         if ((packet & 0x8000) && (u16)(packet & 0x100) >> 8 != gBattleWork.linkRecvToggle) {
             gBattleWork.linkRecvToggle ^= 1;
+#if NUM_MEDABOTS > 252
+            // gBattleBots saiu da IWRAM (registro de 0x118 B): grava direto nos inimigos 3..5
+            ((u8 *)&gBattleBots[3 + gBattleWork.scratchAux])[gBattleWork.linkRecvPos] = packet;
+#else
             ((struct LinkRow256 *)gLinkPartnerBotData)[gBattleWork.scratchAux].b[gBattleWork.linkRecvPos] = packet;
+#endif
             gBattleWork.linkRecvSum = (gBattleWork.linkRecvSum + (packet & 0xFF)) & 0x7FFF;
-            if (++gBattleWork.linkRecvPos == 0x48) {
+            if (++gBattleWork.linkRecvPos == LINK_BOT_BYTES) {
                 gBattleWork.scratchAux++;
                 gBattleWork.linkRecvPos = 0;
             }

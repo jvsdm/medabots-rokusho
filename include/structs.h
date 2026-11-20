@@ -1628,14 +1628,26 @@ struct MenuWork {
     u8 filler1B;
     u32 total;     // shop list: cart total price; link Medal sync: Medal mask
     u8 list_count; // entries in the shop / item / save list
+#if NUM_MEDABOTS > 252
+    u8 filler21;
+    u16 own_part_id;     // link trade: Medapart offered by this side (16 bits; o u8 abaixo fica sem uso)
+    u16 partner_part_id; // link trade: Medapart offered by the other side
+    u8 filler26[0x5];
+#else
     u8 filler21[0xA];
+#endif
     u8 sound_test_song;    // test mode: song number (0-51)
     u16 sound_test_effect; // test mode: sound effect number (0-117)
     u8 medal_list_top;     // Medal list: first visible row (medal_rename_draw_list)
     u8 medal_list_cursor;  // Medal list: cursor row
     u8 medal_list_count;   // Medal list: number of entries in medal_list
+#if NUM_MEDABOTS > 252
+    u8 own_part_id_u8;     // vazio na expansao (ids em own_part_id / partner_part_id de 16 bits)
+    u8 partner_part_id_u8;
+#else
     u8 own_part_id;        // link trade: Medapart offered by this side
     u8 partner_part_id;    // link trade: Medapart offered by the other side
+#endif
     u8 own_part_kind;      // link trade: kind of own_part_id
     u8 partner_part_kind;  // link trade: kind of partner_part_id
     u8 filler35;

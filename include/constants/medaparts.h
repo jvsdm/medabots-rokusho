@@ -23,8 +23,15 @@ typedef u16 medapart_id_t;
 #define MEDAPARTS_SHOWN_ID gGameWork.shownPartId
 #define WON_PART_ID ((u32)gBattleWork.wonPartId | ((u32)gBattleWork.wonPartIdHi << 8))
 #define SET_WON_PART_ID(v) (gBattleWork.wonPartId = (v), gBattleWork.wonPartIdHi = (v) >> 8)
+#define PRIZE_PART ((u32)gBattleWork.prizePart | ((u32)gBattleWork.prizePartHi << 8))
+#define SET_PRIZE_PART(v) (gBattleWork.prizePart = (v), gBattleWork.prizePartHi = (v) >> 8)
+// luta por cabo: bytes de cada BattleBot enviados ao outro GBA (medalha + estado + ids ate parts)
+#define LINK_BOT_BYTES ((u32) & ((struct BattleBot *)0)->parts)
 #else
 typedef u8 medapart_id_t;
+#define PRIZE_PART gBattleWork.prizePart
+#define SET_PRIZE_PART(v) (gBattleWork.prizePart = (v))
+#define LINK_BOT_BYTES 0x48
 #define BATTLE_PART_IDS gBattleWork.partIds
 #define MEDAPARTS_SHOWN_ID gGameWork.shownId
 #define WON_PART_ID gBattleWork.wonPartId
@@ -32,6 +39,15 @@ typedef u8 medapart_id_t;
 #endif
 // contador dos lacos da loja (lista de ate NUM_MEDABOTS itens): s8 no original; com mais de 127 itens vira s16
 // (a expansao binaria trocava asrs por lsrs nesses lacos)
+// troca por cabo: pacote 0x4000 | tipo << 8 | id; o original manda 7 bits de id. Com mais de 127 bots o id vai
+// em 8 bits + 2 bits altos nos bits 10-11 (ate 1023)
+#if NUM_MEDABOTS > 127
+#define LINK_PART_PACKET(id, kind) (((id) & 0xFF) | ((kind) << 8) | (((id) >> 8) << 10) | 0x4000)
+#define LINK_PART_ID(p) (((p) & 0xFF) | (((p) >> 2) & 0x300))
+#else
+#define LINK_PART_PACKET(id, kind) ((id) | ((kind) << 8) | 0x4000)
+#define LINK_PART_ID(p) ((p) & 0x7F)
+#endif
 #if NUM_MEDABOTS > 127
 typedef s16 medapart_idx_t;
 #else
