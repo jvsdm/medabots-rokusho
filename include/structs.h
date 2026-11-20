@@ -757,7 +757,11 @@ struct BattleWork {
     u8 changePartId; // id of the part swapped in by a Change skill (change_transform_part)
     u8 filler11B[0x1];
     struct BattlePart savedPart; // acting part before a Change skill swapped it, restored by restore_changed_part
+#if NUM_MEDABOTS > 252
+    u8 filler138[0x4]; // savedPart (BattlePart com partId u16) cresceu 4 B; o resto do BattleWork fica no lugar
+#else
     u8 filler134[0x8];
+#endif
     struct Vec16 botPositions[6]; // per record: x, y - 4 of its battle sprite (copy_battle_entity_positions)
     u16 closeupLeftX;             // left close-up Medabot x (effect sprites start there; init_battle_closeup_scene)
     u16 closeupLeftY;             // left close-up Medabot y
