@@ -309,14 +309,14 @@ void debug_parts_input(void) {
         break;
     }
     if (KEYS_LO(gRepeatKeys) & DPAD_RIGHT) {
-        if (gGameWork.debugValues[gGameWork.debugRow] == 0x77)
+        if (gGameWork.debugValues[gGameWork.debugRow] == MEDAPART_LAST)
             gGameWork.debugValues[gGameWork.debugRow] = 0;
         else
             gGameWork.debugValues[gGameWork.debugRow]++;
     }
     if (KEYS_LO(gRepeatKeys) & DPAD_LEFT) {
         if (gGameWork.debugValues[gGameWork.debugRow] == 0)
-            gGameWork.debugValues[gGameWork.debugRow] = 0x77;
+            gGameWork.debugValues[gGameWork.debugRow] = MEDAPART_LAST;
         else
             gGameWork.debugValues[gGameWork.debugRow]--;
     }
@@ -335,7 +335,7 @@ void debug_parts_input(void) {
     } else if (KEYS_LO(gNewKeys) & A_BUTTON) {
         switch (gGameWork.debugRow) {
         case 0:
-            if (gGameWork.debugValues[0] < 0x78) {
+            if (gGameWork.debugValues[0] < MEDAPART_COUNT) {
                 medapart_add_quantity(gGameWork.debugValues[0], 0, 1);
                 medapart_add_quantity(gGameWork.debugValues[gGameWork.debugRow], 1, 1);
                 medapart_add_quantity(gGameWork.debugValues[gGameWork.debugRow], 2, 1);
@@ -343,7 +343,7 @@ void debug_parts_input(void) {
             }
             break;
         case 1:
-            if (gGameWork.debugValues[1] < 0x78) {
+            if (gGameWork.debugValues[1] < MEDAPART_COUNT) {
                 reduce_medapart_stat(gGameWork.debugValues[1], 0, 1);
                 reduce_medapart_stat(gGameWork.debugValues[gGameWork.debugRow], 1, 1);
                 reduce_medapart_stat(gGameWork.debugValues[gGameWork.debugRow], 2, 1);
@@ -351,7 +351,7 @@ void debug_parts_input(void) {
             }
             break;
         default:
-            for (gGameWork.debugValues[2] = b_pressed; gGameWork.debugValues[2] < 0x78; gGameWork.debugValues[2]++) {
+            for (gGameWork.debugValues[2] = b_pressed; gGameWork.debugValues[2] < MEDAPART_COUNT; gGameWork.debugValues[2]++) {
                 medapart_add_quantity(gGameWork.debugValues[2], 0, 1);
                 medapart_add_quantity(gGameWork.debugValues[2], 1, 1);
                 medapart_add_quantity(gGameWork.debugValues[2], 2, 1);

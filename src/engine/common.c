@@ -594,10 +594,10 @@ void update_battle_sprite_orbiting_positions(u32 sprite, u32 idx, u32 unused) {
 
 void modify_medapart_quantity(u32 id, u32 kind, u32 byte, u32 subtract, u32 n) {
     if (subtract) {
-        gMedapartInventory[kind * 240 + id * 2 + byte] -= n;
+        gMedapartInventory[kind * MEDAPART_INV_STRIDE + id * 2 + byte] -= n;
     } else {
         u8 *inv = gMedapartInventory;
-        u8 *qty_ptr = &inv[kind * 240 + id * 2 + byte];
+        u8 *qty_ptr = &inv[kind * MEDAPART_INV_STRIDE + id * 2 + byte];
         u32 qty = *qty_ptr + n;
 
         if (qty > 99)
@@ -653,8 +653,8 @@ u32 find_next_available_medapart_slot(vu32 part, vu32 kind, vu32 backward, vu32 
             if (part == MEDAPART_BARE_TINPET)
                 part--;
             load_part_data(part, kind, gGameWork.medalGfxRecord);
-            if (gender == gGameWork.medalGfxRecord[3] && gMedapartInventory[kind * 240 + part * 2] != 0 &&
-                gMedapartInventory[kind * 240 + part * 2] - gMedapartInventory[kind * 240 + part * 2 + 1] != 0)
+            if (gender == gGameWork.medalGfxRecord[3] && gMedapartInventory[kind * MEDAPART_INV_STRIDE + part * 2] != 0 &&
+                gMedapartInventory[kind * MEDAPART_INV_STRIDE + part * 2] - gMedapartInventory[kind * MEDAPART_INV_STRIDE + part * 2 + 1] != 0)
                 goto found;
         }
     } else {
@@ -667,8 +667,8 @@ u32 find_next_available_medapart_slot(vu32 part, vu32 kind, vu32 backward, vu32 
             if (part == gender + MEDAPART_BARE_TINPET)
                 return gender + MEDAPART_BARE_TINPET;
             load_part_data(part, kind, gGameWork.medalGfxRecord);
-            if (gender == gGameWork.medalGfxRecord[3] && gMedapartInventory[kind * 240 + part * 2] != 0 &&
-                gMedapartInventory[kind * 240 + part * 2] - gMedapartInventory[kind * 240 + part * 2 + 1] != 0)
+            if (gender == gGameWork.medalGfxRecord[3] && gMedapartInventory[kind * MEDAPART_INV_STRIDE + part * 2] != 0 &&
+                gMedapartInventory[kind * MEDAPART_INV_STRIDE + part * 2] - gMedapartInventory[kind * MEDAPART_INV_STRIDE + part * 2 + 1] != 0)
                 return part;
         }
     }
@@ -1030,7 +1030,7 @@ u32 count_assembled_medabots(void) {
 u32 medaparts_all_equipped(void) {
     u32 i;
 
-    for (i = 0; i < 480; i++)
+    for (i = 0; i < MEDAPART_COUNT * 4; i++)
         if (gMedapartInventory[i * 2] != gMedapartInventory[i * 2 + 1])
             return 0;
     return 1;
@@ -1426,10 +1426,10 @@ void give_starter_medabot(void) {
     gTeamSlots[0].rightArm = 0x2A;
     gTeamSlots[0].leftArm = 0x2A;
     gTeamSlots[0].legs = 0x2A;
-    gMedapartInventory[0 * 240 + 0x2A * 2 + 1] = 1;
-    gMedapartInventory[1 * 240 + 0x2A * 2 + 1] = 1;
-    gMedapartInventory[2 * 240 + 0x2A * 2 + 1] = 1;
-    gMedapartInventory[3 * 240 + 0x2A * 2 + 1] = 1;
+    gMedapartInventory[0 * MEDAPART_INV_STRIDE + 0x2A * 2 + 1] = 1;
+    gMedapartInventory[1 * MEDAPART_INV_STRIDE + 0x2A * 2 + 1] = 1;
+    gMedapartInventory[2 * MEDAPART_INV_STRIDE + 0x2A * 2 + 1] = 1;
+    gMedapartInventory[3 * MEDAPART_INV_STRIDE + 0x2A * 2 + 1] = 1;
 }
 
 void init_battle_scene(u32 mode, u32 id) {

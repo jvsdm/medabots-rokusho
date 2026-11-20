@@ -79,8 +79,13 @@ void load_save_data(struct SaveData *save) {
         memcpy_optimized(&gMedals[i], medal, sizeof(struct MedalData));
         medal++;
     }
+#if NUM_MEDABOTS <= 120
     for (i = 0; i < 0x3C0; i++)
         gMedapartInventory[i] = save->medaparts[i];
+#else
+    for (i = 0; i < MEDAPART_INV_SIZE; i++)
+        gMedapartInventory[i] = ((u8 *)save->medaparts)[i];
+#endif
     for (i = 0; i < 9; i++)
         gTeamSlots[i] = save->team[i];
     CpuSet(save->items, gItemInventory, 0x40);
@@ -105,8 +110,13 @@ void serialize_save_data(struct SaveData *save) {
         memcpy_optimized(medal, &gMedals[i], sizeof(struct MedalData));
         medal++;
     }
+#if NUM_MEDABOTS <= 120
     for (i = 0; i < 0x3C0; i++)
         save->medaparts[i] = gMedapartInventory[i];
+#else
+    for (i = 0; i < MEDAPART_INV_SIZE; i++)
+        ((u8 *)save->medaparts)[i] = gMedapartInventory[i];
+#endif
     for (i = 0; i < 9; i++)
         save->team[i] = gTeamSlots[i];
     CpuSet(gItemInventory, save->items, 0x40);

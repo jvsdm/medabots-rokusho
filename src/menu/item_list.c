@@ -128,15 +128,15 @@ void shop_build_sell_list(void) {
     u8 *pd;
     {
         u8 zero = 0;
-        for (i = 0x77; i >= 0; i--)
+        for (i = MEDAPART_LAST; i >= 0; i--)
             ((struct ShopSellEntry *)MENU_LIST_ADDR)[i].count = zero;
     }
-    row = kind * 240;
+    row = kind * MEDAPART_INV_STRIDE;
     i = 0;
     n = 0;
     pd = (u8 *)0x0300052E;               // &gGameWork.partAbility (the symbol form does not match)
     price = (u32 *)(MENU_LIST_ADDR + 4); // &((struct ShopSellEntry *)MENU_LIST_ADDR)->price
-    for (; i <= 0x77; i++) {
+    for (; i <= MEDAPART_LAST; i++) {
         if (gMedapartInventory[row + i * 2] > gMedapartInventory[row + i * 2 + 1]) {
             struct ShopSellEntry *entry = &((struct ShopSellEntry *)MENU_LIST_ADDR)[n];
             entry->id = i;

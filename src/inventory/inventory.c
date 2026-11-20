@@ -136,13 +136,13 @@ u32 medal_tier_for_level(u8 level, u8 tier1_level, u8 tier2_level, u8 tier3_leve
 }
 
 u32 medapart_get_counts(u8 part_id, u8 kind) {
-    u32 hi = gMedapartInventory[kind * 240 + part_id * 2] << 8;
-    return gMedapartInventory[kind * 240 + part_id * 2 + 1] | hi;
+    u32 hi = gMedapartInventory[kind * MEDAPART_INV_STRIDE + part_id * 2] << 8;
+    return gMedapartInventory[kind * MEDAPART_INV_STRIDE + part_id * 2 + 1] | hi;
 }
 
 void medapart_add_quantity(u8 id, u8 kind, u8 n) {
     u8 *inv = gMedapartInventory;
-    u8 *count_ptr = &inv[kind * 240 + id * 2];
+    u8 *count_ptr = &inv[kind * MEDAPART_INV_STRIDE + id * 2];
     s32 total = n + *count_ptr;
 
     if (total > 99)
@@ -153,7 +153,7 @@ void medapart_add_quantity(u8 id, u8 kind, u8 n) {
 
 void reduce_medapart_stat(u8 id, u8 kind, u8 n) {
     u8 *inv = gMedapartInventory;
-    u8 *count_ptr = &inv[kind * 240 + id * 2];
+    u8 *count_ptr = &inv[kind * MEDAPART_INV_STRIDE + id * 2];
     s32 remaining = *count_ptr - n;
 
     if (remaining < 0)
@@ -178,8 +178,8 @@ void team_lose_equipped_part(u8 slot_id, u8 kind) {
 
             parts[kind] = gTeamSlots[i].gender + MEDAPART_BARE_TINPET;
             gTeamSlots[i].state = 2;
-            gMedapartInventory[kind * 240 + old_part * 2]--;
-            gMedapartInventory[kind * 240 + old_part * 2 + 1]--;
+            gMedapartInventory[kind * MEDAPART_INV_STRIDE + old_part * 2]--;
+            gMedapartInventory[kind * MEDAPART_INV_STRIDE + old_part * 2 + 1]--;
             return;
         }
     }
@@ -202,10 +202,10 @@ void team_add_tinpet(u8 gender) {
             gTeamSlots[i].state = 1;
             gTeamSlots[i].gender = gender & 1;
             gTeamSlots[i].medal = MEDAL_NONE;
-            gTeamSlots[i].head = (gender & 1) + 0x78;
-            gTeamSlots[i].rightArm = (gender & 1) + 0x78;
-            gTeamSlots[i].leftArm = (gender & 1) + 0x78;
-            gTeamSlots[i].legs = (gender & 1) + 0x78;
+            gTeamSlots[i].head = (gender & 1) + MEDAPART_BARE_TINPET;
+            gTeamSlots[i].rightArm = (gender & 1) + MEDAPART_BARE_TINPET;
+            gTeamSlots[i].leftArm = (gender & 1) + MEDAPART_BARE_TINPET;
+            gTeamSlots[i].legs = (gender & 1) + MEDAPART_BARE_TINPET;
             return;
         }
     }

@@ -93,7 +93,7 @@ void save_screen_draw_info(void) {
     }
     ((void (*)(s32, s32, s32, s32, s32, s32))draw_number)(n, 2, 10, 4, 10, BGCNT_SCREEN_BLOCK(REG_BG1CNT));
     n = 0;
-    for (i = 0; i < 480; i++) {
+    for (i = 0; i < MEDAPART_COUNT * 4; i++) {
         if (gMedapartInventory[i * 2] != 0)
             n++;
     }

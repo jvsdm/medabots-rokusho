@@ -4,8 +4,17 @@
 // Medapart ids: models 0-119 per kind (head, right arm, left arm, legs). A slot with no Medapart shows the bare
 // Tinpet, id MEDAPART_BARE_TINPET + the Tinpet's gender (120 male, 121 female); the Medabot detail screen's part
 // cycle wraps through it (find_next_available_medapart_slot).
-#define MEDAPART_COUNT 120
-#define MEDAPART_BARE_TINPET 120
+// Quantidade de Medabots (modelos): 120 no jogo original. -DNUM_MEDABOTS=N gera a expansao (N <= 127 por
+// enquanto: lacos da loja com contador s8). Tinpet macho/femea = N / N+1, como o motor original.
+#ifndef NUM_MEDABOTS
+#define NUM_MEDABOTS 120
+#endif
+#define MEDAPART_COUNT NUM_MEDABOTS
+#define MEDAPART_LAST (NUM_MEDABOTS - 1)
+#define MEDAPART_BARE_TINPET NUM_MEDABOTS
+#define MEDAPART_INV_STRIDE (NUM_MEDABOTS * 2)          // bytes por tipo de peca no inventario (quantidade, em uso)
+#define MEDAPART_INV_SIZE (4 * MEDAPART_INV_STRIDE)
+#define MEDAPART_PAGE_LAST ((NUM_MEDABOTS + 3) / 4 - 1) // lista de Medaparts: 4 por pagina
 
 // Tinpet / Medapart gender (TeamSlot.gender, part data[3]); a Medapart fits only a Tinpet of its own gender
 // (runtime: a female Tinpet takes the Watergun head, walkthrough segment 72).

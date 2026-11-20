@@ -67,7 +67,7 @@ void new_game_init(void) {
 
     memzero_bytes((u8 *)&gPlayerRecord, 0x1C);
     memzero_bytes((u8 *)gMedals, 0x780);
-    memzero_bytes(gMedapartInventory, 0x3C0);
+    memzero_bytes(gMedapartInventory, MEDAPART_INV_SIZE);
     memzero_bytes((u8 *)gTeamSlots, 0x48);
     memzero_bytes((u8 *)gItemInventory, 0x80);
     memzero_bytes((u8 *)&gFieldWork, 0xCC0);

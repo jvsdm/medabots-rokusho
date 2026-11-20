@@ -1334,7 +1334,7 @@ static void draw_medal_position_tile(void) {
     gGameWork.shownId = gGameWork.listTab * 6 + gGameWork.medalRow;
     slot = get_medal_active_slot(gGameWork.shownId);
     if (slot != 0xFF) {
-        if (gTeamSlots[slot].legs < 0x78) {
+        if (gTeamSlots[slot].legs < MEDAPART_COUNT) {
             load_part_data(gTeamSlots[slot].legs, 3, gGameWork.medalGfxRecord);
             draw_tilemap_with_offset(gGameWork.medalGfxRecord[1] - 0x64, 0x1B, 0x11, REG_BG1CNT, 0x83A0);
         } else
@@ -1797,7 +1797,7 @@ static void medal_page_draw_bot_legs_type(void) {
     u32 slot = get_medal_active_slot(gGameWork.shownId);
 
     if (slot != 0xFF) {
-        if (gTeamSlots[slot].legs < 0x78) {
+        if (gTeamSlots[slot].legs < MEDAPART_COUNT) {
             load_part_data(gTeamSlots[slot].legs, 3, gGameWork.medalGfxRecord);
             draw_tilemap_with_offset(gGameWork.medalGfxRecord[1] - 100, 2, 10, REG_BG1CNT, 0x83A0);
         } else {

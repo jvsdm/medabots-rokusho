@@ -435,8 +435,8 @@ void shop_menu_fade_out_to_list(void) {
         {
             u8 *dst;
             u32 z = 0;
-            i = 0x77;
-            dst = (u8 *)0x02023077;
+            i = MEDAPART_LAST;
+            dst = (u8 *)(0x02023000 + MEDAPART_LAST);
             for (; i >= 0; i--)
                 *dst-- = z;
         }

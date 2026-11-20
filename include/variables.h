@@ -1,6 +1,8 @@
 #ifndef GUARD_VARIABLES_H
 #define GUARD_VARIABLES_H
 
+#include "constants/medaparts.h"
+
 // RAM variables and ROM data. Addresses are in symbols.ld.
 
 typedef void (*Func)(void);
@@ -405,10 +407,10 @@ extern const u16
     gGradientPaletteYellow[]; // first of the 16-colour ramps up to gBlackObjPalettes; code indexes across them
 extern const u16 gPrebattleObjPalette[];
 extern u8
-    gMedapartInventory[4 * 120 * 2]; // 2 bytes per Medapart, 120 per kind (head, right arm, left arm, legs): [0] count
+    gMedapartInventory[MEDAPART_INV_SIZE]; // 2 bytes per Medapart, 120 per kind (head, right arm, left arm, legs): [0] count
                                      // owned (runtime-checked), [1] count equipped (team_lose_equipped_part)
 // The Medaparts list shows 4 parts per page (part id = page * 4 + row); the game indexes it flat like this.
-#define MEDAPART_INV(kind, page, row, byte) gMedapartInventory[(kind) * 240 + (page) * 8 + (row) * 2 + (byte)]
+#define MEDAPART_INV(kind, page, row, byte) gMedapartInventory[(kind) * MEDAPART_INV_STRIDE + (page) * 8 + (row) * 2 + (byte)]
 extern u8
     gItemInventory[64][2]; // item inventory (runtime-checked): [0] 0x80 | item id, [1] count (get_item_quantity_by_id)
 extern const u8

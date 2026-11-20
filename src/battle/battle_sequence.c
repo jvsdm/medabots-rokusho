@@ -282,7 +282,7 @@ void battle_seq_cmd_leg_sound(void) {
         get_bot_part_effective_values(gBattleWork.swapBot, gBattleWork.partIds);
     else
         get_bot_part_effective_values(gBattleWork.actor, gBattleWork.partIds);
-    if (gBattleWork.partIds[3] > 0x77)
+    if (gBattleWork.partIds[3] > MEDAPART_LAST)
         i = 3;
     else if (gBattleWork.reactionFlags & 2)
         i = gBattleBots[gBattleWork.swapBot].parts[3].data[1] - 0x64;
