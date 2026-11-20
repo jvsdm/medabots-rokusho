@@ -4,6 +4,13 @@
 
 #include "global.h"
 
+// pernas do bot em close-up (estilo de movimento): os ids da luta ficam em partIdsWide com id de 16 bits
+#if NUM_MEDABOTS > 252
+#define CLOSEUP_LEGS_ID(b) ((b)->partIdsWide[3])
+#else
+#define CLOSEUP_LEGS_ID(b) ((b)->partIds[3])
+#endif
+
 void init_battle_closeup_scene(void) {
     init_medabot_sprite_tree();
     if (!(gBattleWork.actorSideFlags & 1)) {
@@ -132,7 +139,7 @@ u32 closeup_left_pose_step(void) {
     u32 done;
     if (!(*state & 0x80) && !(battle->closeupRedraw & 1)) {
         get_active_bot_part_index_and_load_values(0);
-        done = medabot_pose_anim_step(0, *state, battle->partIds[3]);
+        done = medabot_pose_anim_step(0, *state, CLOSEUP_LEGS_ID(battle));
         if (done)
             battle->closeupLeftPose |= 0x80;
         return done;
@@ -146,7 +153,7 @@ u32 closeup_right_pose_step(void) {
     u32 done;
     if (!(*state & 0x80) && !(battle->closeupRedraw & 2)) {
         get_active_bot_part_index_and_load_values(1);
-        done = medabot_pose_anim_step(1, *state, battle->partIds[3]);
+        done = medabot_pose_anim_step(1, *state, CLOSEUP_LEGS_ID(battle));
         if (done)
             battle->closeupRightPose |= 0x80;
         return done;
