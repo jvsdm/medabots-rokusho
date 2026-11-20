@@ -12,7 +12,7 @@ static u32 opponent_medaforce_locked(u32 rec);
 static u32 battle_part_unusable(u32 rec, u32 part);
 
 void clear_battle_bot_array(void) {
-    mem_fill8((u8 *)gBattleBots, 0x600, 0);
+    mem_fill8((u8 *)gBattleBots, 6 * sizeof(struct BattleBot), 0);
 }
 
 void count_active_battle_bots(void) {
@@ -45,7 +45,7 @@ void copy_team_slots_to_battle_bots(void) {
     u32 i;
 
     for (i = 0; i < gBattleWork.teamCount; i++)
-        copy_bytes(&gTeamSlots[gBattleWork.teamPicks[i] & 0xF], &gBattleBots[i].teamState, 8);
+        copy_bytes(&gTeamSlots[gBattleWork.teamPicks[i] & 0xF], &gBattleBots[i].teamState, sizeof(struct TeamSlot));
 }
 
 void battle_bots_load_parts(u32 rec, u32 n) {
@@ -123,10 +123,22 @@ void init_opponent_bot_slots(void) {
         load_part_data(gBattleWork.encounterBots[i].parts[0], 0, &gGameWork.partAbility);
         gBattleBots[i + 3].gender = (&gGameWork.partAbility)[3];
         gBattleBots[i + 3].medalId = gBattleBots[i + 3].medal.graphicId;
+#if NUM_MEDABOTS > 252
+        {   // grupos de inimigos guardam 1 byte por peca: o byte alto vem de gEncounterPartHi[grupo][registro]
+            u32 hi = gEncounterPartHi[gFieldWork.battle_id * 3 + i] << 8;
+            gBattleBots[i + 3].head = gBattleWork.encounterBots[i].parts[0] + hi;
+            gBattleBots[i + 3].rightArm = gBattleWork.encounterBots[i].parts[1] + hi;
+            gBattleBots[i + 3].leftArm = gBattleWork.encounterBots[i].parts[2] + hi;
+            gBattleBots[i + 3].legs = gBattleWork.encounterBots[i].parts[3] + hi;
+            load_part_data(gBattleBots[i + 3].head, 0, &gGameWork.partAbility);
+            gBattleBots[i + 3].gender = (&gGameWork.partAbility)[3];
+        }
+#else
         gBattleBots[i + 3].head = gBattleWork.encounterBots[i].parts[0];
         gBattleBots[i + 3].rightArm = gBattleWork.encounterBots[i].parts[1];
         gBattleBots[i + 3].leftArm = gBattleWork.encounterBots[i].parts[2];
         gBattleBots[i + 3].legs = gBattleWork.encounterBots[i].parts[3];
+#endif
     }
 }
 

@@ -134,7 +134,11 @@ void shop_build_sell_list(void) {
     row = kind * MEDAPART_INV_STRIDE;
     i = 0;
     n = 0;
+#if NUM_MEDABOTS > 252
+    pd = &gGameWork.partAbility;
+#else
     pd = (u8 *)0x0300052E;               // &gGameWork.partAbility (the symbol form does not match)
+#endif
     price = (u32 *)(MENU_LIST_ADDR + 4); // &((struct ShopSellEntry *)MENU_LIST_ADDR)->price
     for (; i <= MEDAPART_LAST; i++) {
         if (gMedapartInventory[row + i * 2] > gMedapartInventory[row + i * 2 + 1]) {

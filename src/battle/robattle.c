@@ -638,8 +638,8 @@ void robattle_status_screen_init(void) {
     status_draw_part_names();
     status_draw_part_ability_icons();
     status_draw_part_armor();
-    get_bot_part_effective_values(gGameWork.openedFrom * 3 + gGameWork.shownId, gBattleWork.partIds);
-    set_portrait_parts(gBattleWork.partIds[0], gBattleWork.partIds[1], gBattleWork.partIds[2], gBattleWork.partIds[3]);
+    get_bot_part_effective_values(gGameWork.openedFrom * 3 + gGameWork.shownId, BATTLE_PART_IDS);
+    set_portrait_parts(BATTLE_PART_IDS[0], BATTLE_PART_IDS[1], BATTLE_PART_IDS[2], BATTLE_PART_IDS[3]);
     status_init_portrait();
     status_draw_team_sprites();
     battle_sprite_group_set_anim(0, 8);
@@ -696,9 +696,9 @@ void robattle_status_screen_input(void) {
             gGameWork.listTab++;
         break;
     case 3:
-        get_bot_part_effective_values(gGameWork.shownId + gGameWork.openedFrom * 3, gBattleWork.partIds);
-        set_portrait_parts(gBattleWork.partIds[0], gBattleWork.partIds[1], gBattleWork.partIds[2],
-                           gBattleWork.partIds[3]);
+        get_bot_part_effective_values(gGameWork.shownId + gGameWork.openedFrom * 3, BATTLE_PART_IDS);
+        set_portrait_parts(BATTLE_PART_IDS[0], BATTLE_PART_IDS[1], BATTLE_PART_IDS[2],
+                           BATTLE_PART_IDS[3]);
         status_init_portrait();
         battle_sprite_group_set_anim(0, 8);
         draw_tile_block(2, 2, 0xB, 2, REG_BG1CNT, 0x63C0);

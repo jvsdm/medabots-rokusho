@@ -530,7 +530,7 @@ void medabot_detail_open_info(void) {
     case 1:
         mem_fill8(&gGameWork.openedFrom, 0x14, 0);
         gGameWork.openedFrom = 1;
-        gGameWork.shownId = gGameWork.shownHead;
+        MEDAPARTS_SHOWN_ID = gGameWork.shownHead;
         gGameWork.partSlot = 0;
         gGameState = MODE0_STATE_MEDAPARTS;
         gGameSubState = 16;
@@ -538,7 +538,7 @@ void medabot_detail_open_info(void) {
     case 2:
         mem_fill8(&gGameWork.openedFrom, 0x14, 0);
         gGameWork.openedFrom = 1;
-        gGameWork.shownId = gGameWork.shownRightArm;
+        MEDAPARTS_SHOWN_ID = gGameWork.shownRightArm;
         gGameWork.partSlot = 1;
         gGameState = MODE0_STATE_MEDAPARTS;
         gGameSubState = 16;
@@ -546,7 +546,7 @@ void medabot_detail_open_info(void) {
     case 3:
         mem_fill8(&gGameWork.openedFrom, 0x14, 0);
         gGameWork.openedFrom = 1;
-        gGameWork.shownId = gGameWork.shownLeftArm;
+        MEDAPARTS_SHOWN_ID = gGameWork.shownLeftArm;
         gGameWork.partSlot = 2;
         gGameState = MODE0_STATE_MEDAPARTS;
         gGameSubState = 16;
@@ -554,7 +554,7 @@ void medabot_detail_open_info(void) {
     case 4:
         mem_fill8(&gGameWork.openedFrom, 0x14, 0);
         gGameWork.openedFrom = 1;
-        gGameWork.shownId = gGameWork.shownLegs;
+        MEDAPARTS_SHOWN_ID = gGameWork.shownLegs;
         gGameWork.partSlot = 3;
         gGameState = MODE0_STATE_MEDAPARTS;
         gGameSubState = 16;

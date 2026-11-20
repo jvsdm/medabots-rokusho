@@ -15,6 +15,20 @@
 #define MEDAPART_INV_STRIDE (NUM_MEDABOTS * 2)          // bytes por tipo de peca no inventario (quantidade, em uso)
 #define MEDAPART_INV_SIZE (4 * MEDAPART_INV_STRIDE)
 #define MEDAPART_PAGE_LAST ((NUM_MEDABOTS + 3) / 4 - 1) // lista de Medaparts: 4 por pagina
+// id de peca: 1 byte no original (e ate 252 bots: Tinpet N/N+1, 0xFF = nenhum); com mais bots, 16 bits
+#if NUM_MEDABOTS > 252
+typedef u16 medapart_id_t;
+#define BATTLE_PART_IDS gBattleWork.partIdsWide
+#define MEDAPARTS_SHOWN_ID gGameWork.shownPartId
+#define WON_PART_ID ((u32)gBattleWork.wonPartId | ((u32)gBattleWork.wonPartIdHi << 8))
+#define SET_WON_PART_ID(v) (gBattleWork.wonPartId = (v), gBattleWork.wonPartIdHi = (v) >> 8)
+#else
+typedef u8 medapart_id_t;
+#define BATTLE_PART_IDS gBattleWork.partIds
+#define MEDAPARTS_SHOWN_ID gGameWork.shownId
+#define WON_PART_ID gBattleWork.wonPartId
+#define SET_WON_PART_ID(v) (gBattleWork.wonPartId = (v))
+#endif
 // contador dos lacos da loja (lista de ate NUM_MEDABOTS itens): s8 no original; com mais de 127 itens vira s16
 // (a expansao binaria trocava asrs por lsrs nesses lacos)
 #if NUM_MEDABOTS > 127

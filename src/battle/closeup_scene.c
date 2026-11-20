@@ -16,8 +16,8 @@ void init_battle_closeup_scene(void) {
     }
     get_active_bot_part_index_and_load_values(0);
     gBattleWork.closeupLeftY = 0x50;
-    draw_medabot_sprite(0, gBattleWork.partIds[0], gBattleWork.partIds[1], gBattleWork.partIds[2],
-                        gBattleWork.partIds[3], (s16)gBattleWork.closeupLeftX, (s16)gBattleWork.closeupLeftY,
+    draw_medabot_sprite(0, BATTLE_PART_IDS[0], BATTLE_PART_IDS[1], BATTLE_PART_IDS[2],
+                        BATTLE_PART_IDS[3], (s16)gBattleWork.closeupLeftX, (s16)gBattleWork.closeupLeftY,
                         gBattleWork.battlefieldParams[3] + 2, 4, 0, 0, 0, gBattleWork.closeupPoseBase[0]);
     if (!(gBattleWork.actorSideFlags & 1)) {
         gBattleWork.closeupRightX = 0x1C4;
@@ -29,8 +29,8 @@ void init_battle_closeup_scene(void) {
     }
     get_active_bot_part_index_and_load_values(1);
     gBattleWork.closeupRightY = 0x50;
-    draw_medabot_sprite(1, gBattleWork.partIds[0], gBattleWork.partIds[1], gBattleWork.partIds[2],
-                        gBattleWork.partIds[3], (s16)gBattleWork.closeupRightX, (s16)gBattleWork.closeupRightY,
+    draw_medabot_sprite(1, BATTLE_PART_IDS[0], BATTLE_PART_IDS[1], BATTLE_PART_IDS[2],
+                        BATTLE_PART_IDS[3], (s16)gBattleWork.closeupRightX, (s16)gBattleWork.closeupRightY,
                         gBattleWork.battlefieldParams[3] + 2, 8, 1, 0, 1, gBattleWork.closeupPoseBase[1]);
 }
 
@@ -48,8 +48,8 @@ void init_battle_scene_backgrounds(void) {
         gGameWork.noAffineSprites = 0;
     if (closeup_x_on_screen((s16)gBattleWork.closeupLeftX)) {
         get_active_bot_part_index_and_load_values(0);
-        draw_medabot_sprite(0, gBattleWork.partIds[0], gBattleWork.partIds[1], gBattleWork.partIds[2],
-                            gBattleWork.partIds[3], (s16)gBattleWork.closeupLeftX, (s16)gBattleWork.closeupLeftY,
+        draw_medabot_sprite(0, BATTLE_PART_IDS[0], BATTLE_PART_IDS[1], BATTLE_PART_IDS[2],
+                            BATTLE_PART_IDS[3], (s16)gBattleWork.closeupLeftX, (s16)gBattleWork.closeupLeftY,
                             gBattleWork.battlefieldParams[3] + 2, 4, 0, 1, 0, gBattleWork.closeupPoseBase[0]);
     }
     if (gBattleWork.closeupRedraw & 2)
@@ -58,8 +58,8 @@ void init_battle_scene_backgrounds(void) {
         gGameWork.noAffineSprites = 0;
     if (closeup_x_on_screen((s16)gBattleWork.closeupRightX)) {
         get_active_bot_part_index_and_load_values(1);
-        draw_medabot_sprite(1, gBattleWork.partIds[0], gBattleWork.partIds[1], gBattleWork.partIds[2],
-                            gBattleWork.partIds[3], (s16)gBattleWork.closeupRightX, (s16)gBattleWork.closeupRightY,
+        draw_medabot_sprite(1, BATTLE_PART_IDS[0], BATTLE_PART_IDS[1], BATTLE_PART_IDS[2],
+                            BATTLE_PART_IDS[3], (s16)gBattleWork.closeupRightX, (s16)gBattleWork.closeupRightY,
                             gBattleWork.battlefieldParams[3] + 2, 8, 1, 1, 1, gBattleWork.closeupPoseBase[1]);
     }
     gGameWork.noAffineSprites = 0;
@@ -72,11 +72,11 @@ void setup_battle_medapart_scenes(void) {
         gGameWork.noAffineSprites = 0;
     if (closeup_x_on_screen((s16)gBattleWork.closeupLeftX)) {
         get_active_bot_part_index_and_load_values(0);
-        draw_medabot_sprite(0, gBattleWork.partIds[0], gBattleWork.partIds[1], gBattleWork.partIds[2],
-                            gBattleWork.partIds[3], (s16)gBattleWork.closeupLeftX, (s16)gBattleWork.closeupLeftY,
+        draw_medabot_sprite(0, BATTLE_PART_IDS[0], BATTLE_PART_IDS[1], BATTLE_PART_IDS[2],
+                            BATTLE_PART_IDS[3], (s16)gBattleWork.closeupLeftX, (s16)gBattleWork.closeupLeftY,
                             gBattleWork.battlefieldParams[3] + 2, 4, 0, 2, 0, gBattleWork.closeupPoseBase[0]);
-        draw_medabot_sprite(0, gBattleWork.partIds[0], gBattleWork.partIds[1], gBattleWork.partIds[2],
-                            gBattleWork.partIds[3], (s16)gBattleWork.closeupLeftX, (s16)gBattleWork.closeupLeftY,
+        draw_medabot_sprite(0, BATTLE_PART_IDS[0], BATTLE_PART_IDS[1], BATTLE_PART_IDS[2],
+                            BATTLE_PART_IDS[3], (s16)gBattleWork.closeupLeftX, (s16)gBattleWork.closeupLeftY,
                             gBattleWork.battlefieldParams[3] + 2, 4, 0, 1, 0, gBattleWork.closeupPoseBase[0]);
     }
     if (gBattleWork.closeupRedraw & 2)
@@ -85,11 +85,11 @@ void setup_battle_medapart_scenes(void) {
         gGameWork.noAffineSprites = 0;
     if (closeup_x_on_screen((s16)gBattleWork.closeupRightX)) {
         get_active_bot_part_index_and_load_values(1);
-        draw_medabot_sprite(1, gBattleWork.partIds[0], gBattleWork.partIds[1], gBattleWork.partIds[2],
-                            gBattleWork.partIds[3], (s16)gBattleWork.closeupRightX, (s16)gBattleWork.closeupRightY,
+        draw_medabot_sprite(1, BATTLE_PART_IDS[0], BATTLE_PART_IDS[1], BATTLE_PART_IDS[2],
+                            BATTLE_PART_IDS[3], (s16)gBattleWork.closeupRightX, (s16)gBattleWork.closeupRightY,
                             gBattleWork.battlefieldParams[3] + 2, 8, 1, 2, 1, gBattleWork.closeupPoseBase[1]);
-        draw_medabot_sprite(1, gBattleWork.partIds[0], gBattleWork.partIds[1], gBattleWork.partIds[2],
-                            gBattleWork.partIds[3], (s16)gBattleWork.closeupRightX, (s16)gBattleWork.closeupRightY,
+        draw_medabot_sprite(1, BATTLE_PART_IDS[0], BATTLE_PART_IDS[1], BATTLE_PART_IDS[2],
+                            BATTLE_PART_IDS[3], (s16)gBattleWork.closeupRightX, (s16)gBattleWork.closeupRightY,
                             gBattleWork.battlefieldParams[3] + 2, 8, 1, 1, 1, gBattleWork.closeupPoseBase[1]);
     }
     gGameWork.noAffineSprites = 0;
@@ -98,19 +98,19 @@ void setup_battle_medapart_scenes(void) {
 void get_active_bot_part_index_and_load_values(u32 side) {
     if (side == 0) {
         if (!(gBattleWork.actorSideFlags & 1))
-            get_bot_part_effective_values(gBattleWork.actor, gBattleWork.partIds);
+            get_bot_part_effective_values(gBattleWork.actor, BATTLE_PART_IDS);
         else if (gBattleWork.reactionFlags & 2)
-            get_bot_part_effective_values(gBattleWork.swapBot, gBattleWork.partIds);
+            get_bot_part_effective_values(gBattleWork.swapBot, BATTLE_PART_IDS);
         else
-            get_bot_part_effective_values(gBattleWork.target, gBattleWork.partIds);
+            get_bot_part_effective_values(gBattleWork.target, BATTLE_PART_IDS);
     } else {
         if (!(gBattleWork.actorSideFlags & 1)) {
             if (gBattleWork.reactionFlags & 2)
-                get_bot_part_effective_values(gBattleWork.swapBot, gBattleWork.partIds);
+                get_bot_part_effective_values(gBattleWork.swapBot, BATTLE_PART_IDS);
             else
-                get_bot_part_effective_values(gBattleWork.target, gBattleWork.partIds);
+                get_bot_part_effective_values(gBattleWork.target, BATTLE_PART_IDS);
         } else {
-            get_bot_part_effective_values(gBattleWork.actor, gBattleWork.partIds);
+            get_bot_part_effective_values(gBattleWork.actor, BATTLE_PART_IDS);
         }
     }
 }

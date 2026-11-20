@@ -118,7 +118,7 @@ u32 field_item_quantity(u8 id) {
     return get_item_quantity_by_id(id);
 }
 
-u32 field_medapart_counts(u8 part_id, u8 kind) {
+u32 field_medapart_counts(medapart_id_t part_id, u8 kind) {
     return medapart_get_counts(part_id, kind);
 }
 
@@ -138,11 +138,11 @@ void field_take_item(u8 id, u8 n) {
     item_remove_quantity(id, n);
 }
 
-void field_give_medapart(u8 part_id, u8 kind, u8 n) {
+void field_give_medapart(medapart_id_t part_id, u8 kind, u8 n) {
     medapart_add_quantity(part_id, kind, n);
 }
 
-void field_take_medapart(u8 part_id, u8 kind, u8 n) {
+void field_take_medapart(medapart_id_t part_id, u8 kind, u8 n) {
     reduce_medapart_stat(part_id, kind, n);
 }
 

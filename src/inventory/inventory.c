@@ -135,12 +135,12 @@ u32 medal_tier_for_level(u8 level, u8 tier1_level, u8 tier2_level, u8 tier3_leve
     return 0;
 }
 
-u32 medapart_get_counts(u8 part_id, u8 kind) {
+u32 medapart_get_counts(medapart_id_t part_id, u8 kind) {
     u32 hi = gMedapartInventory[kind * MEDAPART_INV_STRIDE + part_id * 2] << 8;
     return gMedapartInventory[kind * MEDAPART_INV_STRIDE + part_id * 2 + 1] | hi;
 }
 
-void medapart_add_quantity(u8 id, u8 kind, u8 n) {
+void medapart_add_quantity(medapart_id_t id, u8 kind, u8 n) {
     u8 *inv = gMedapartInventory;
     u8 *count_ptr = &inv[kind * MEDAPART_INV_STRIDE + id * 2];
     s32 total = n + *count_ptr;
@@ -151,7 +151,7 @@ void medapart_add_quantity(u8 id, u8 kind, u8 n) {
         *count_ptr = total;
 }
 
-void reduce_medapart_stat(u8 id, u8 kind, u8 n) {
+void reduce_medapart_stat(medapart_id_t id, u8 kind, u8 n) {
     u8 *inv = gMedapartInventory;
     u8 *count_ptr = &inv[kind * MEDAPART_INV_STRIDE + id * 2];
     s32 remaining = *count_ptr - n;
@@ -173,8 +173,8 @@ void team_lose_equipped_part(u8 slot_id, u8 kind) {
 
     for (i = 0; i < 9; i++) {
         if (gTeamSlots[i].slotId == slot_id) {
-            u8 *parts = &gTeamSlots[i].head;
-            u8 old_part = parts[kind];
+            medapart_id_t *parts = &gTeamSlots[i].head;
+            medapart_id_t old_part = parts[kind];
 
             parts[kind] = gTeamSlots[i].gender + MEDAPART_BARE_TINPET;
             gTeamSlots[i].state = 2;

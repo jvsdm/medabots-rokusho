@@ -26,7 +26,7 @@ void draw_battle_bot_portraits(void) {
     }
 }
 
-void get_bot_part_effective_values(u32 bot, u8 *out) {
+void get_bot_part_effective_values(u32 bot, medapart_id_t *out) {
     if (gBattleBots[bot].parts[0].armor)
         *out++ = gBattleBots[bot].parts[0].partId;
     else
@@ -46,7 +46,7 @@ void get_bot_part_effective_values(u32 bot, u8 *out) {
 }
 
 void load_bot_part_sprite(u32 rec) {
-    u8 *part_ids = gBattleWork.partIds;
+    medapart_id_t *part_ids = BATTLE_PART_IDS;
     get_bot_part_effective_values(rec, part_ids);
     load_medabot_part_tiles(part_ids[0], part_ids[1], part_ids[2], part_ids[3], rec);
 }
@@ -72,7 +72,7 @@ u32 bot_sprite_is_flipped(u32 rec) {
 }
 
 static void init_battle_bot_sprite(u32 rec, u32 x, u32 y) {
-    u8 *part_ids = gBattleWork.partIds;
+    medapart_id_t *part_ids = BATTLE_PART_IDS;
     u32 flip;
     get_bot_part_effective_values(rec, part_ids);
     flip = bot_sprite_is_flipped(rec);
@@ -93,7 +93,7 @@ void setup_all_battle_bot_sprite_positions(void) {
 }
 
 void setup_battle_bot_sprite_group(u32 rec, u32 x, u32 y) {
-    u8 *part_ids = gBattleWork.partIds;
+    medapart_id_t *part_ids = BATTLE_PART_IDS;
     u32 flip;
     get_bot_part_effective_values(rec, part_ids);
     flip = bot_sprite_is_flipped(rec);

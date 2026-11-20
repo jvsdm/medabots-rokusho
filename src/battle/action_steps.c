@@ -777,9 +777,9 @@ void guard_sprite_copy(void) {
     copy_bytes(&gSpriteEntries[BOT_SPRITE_LEFT_ARM(gBattleWork.guardBot - 1)], &gSpriteEntries[0x23], 0x40);
     copy_bytes(&gSpriteEntries[BOT_SPRITE_LEGS(gBattleWork.guardBot - 1)], &gSpriteEntries[0x24], 0x40);
     disable_sprites(0x21, 4);
-    get_bot_part_effective_values(gBattleWork.guardBot - 1, gBattleWork.partIds);
+    get_bot_part_effective_values(gBattleWork.guardBot - 1, BATTLE_PART_IDS);
     setup_battle_sprite_group(
-        gBattleWork.partIds[0], gBattleWork.partIds[1], gBattleWork.partIds[2], gBattleWork.partIds[3],
+        BATTLE_PART_IDS[0], BATTLE_PART_IDS[1], BATTLE_PART_IDS[2], BATTLE_PART_IDS[3],
         gBattleWork.guardBot - 1, gBattleWork.guardBot * 4 + 0x56, gSpriteEntries[gBattleWork.guardBot * 4 + 0x59].x,
         gSpriteEntries[gBattleWork.guardBot * 4 + 0x59].y - 4, (gBattleWork.actorSideFlags & 1) ^ 1,
         gBattleWork.battlefieldParams[3] + 2, gBattleWork.guardBot * 4 + 0x56);
@@ -851,9 +851,9 @@ void guard_move_in(void) {
         update_battle_sprite_orbiting_positions(BOT_SPRITE_HEAD(gBattleWork.guardBot - 1), gBattleWork.guardBot - 1,
                                                 (gBattleWork.actorSideFlags & 1) ^ 1);
         play_sound_effect(0x41);
-        get_bot_part_effective_values(gBattleWork.guardBot - 1, gBattleWork.partIds);
-        setup_battle_sprite_group(gBattleWork.partIds[0], gBattleWork.partIds[1], gBattleWork.partIds[2],
-                                  gBattleWork.partIds[3], gBattleWork.guardBot - 1, gBattleWork.guardBot * 4 + 0x56,
+        get_bot_part_effective_values(gBattleWork.guardBot - 1, BATTLE_PART_IDS);
+        setup_battle_sprite_group(BATTLE_PART_IDS[0], BATTLE_PART_IDS[1], BATTLE_PART_IDS[2],
+                                  BATTLE_PART_IDS[3], gBattleWork.guardBot - 1, gBattleWork.guardBot * 4 + 0x56,
                                   gSpriteEntries[gBattleWork.guardBot * 4 + 0x59].x,
                                   gSpriteEntries[gBattleWork.guardBot * 4 + 0x59].y - 4,
                                   (gBattleWork.actorSideFlags & 1) ^ 1, gBattleWork.battlefieldParams[3] + 2,

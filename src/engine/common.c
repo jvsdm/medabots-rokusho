@@ -689,7 +689,7 @@ u32 medabot_detail_is_full_set(void) {
     return 1;
 }
 
-u32 validate_medapart_stats(u8 medal, u8 head, u8 rarm, u8 larm, u8 legs) {
+u32 validate_medapart_stats(u8 medal, medapart_id_t head, medapart_id_t rarm, medapart_id_t larm, medapart_id_t legs) {
     if (medal != 0x1E && head < MEDAPART_COUNT && rarm < MEDAPART_COUNT && larm < MEDAPART_COUNT &&
         legs < MEDAPART_COUNT)
         return 1;
@@ -1242,7 +1242,7 @@ void init_medabot_sprite_tree(void) {
 // K&R definitions: the callers were compiled without a prototype (promoted int arguments), and the
 // callee narrows its parameters itself. A prototype with u8 / u16 parameters changes the callers.
 void setup_scene_with_bg_and_sprites(slot, head, rarm, larm, legs, y, x, depth, pal, bank, step, side) u32 slot;
-u8 head, rarm, larm, legs;
+medapart_id_t head, rarm, larm, legs;
 u16 y, x;
 u32 depth;
 u8 pal, bank, step, side;
@@ -1285,7 +1285,7 @@ u8 pal, bank, step, side;
 // Draws a Medabot sprite (sprite tree slot `slot`) from its four part ids at (x, y); used by the battle close-ups,
 // the status screen and the Medabots screen.
 void draw_medabot_sprite(slot, head, rarm, larm, legs, y, x, depth, pal, bank, step, side, base) u32 slot;
-u8 head, rarm, larm, legs;
+medapart_id_t head, rarm, larm, legs;
 u16 y, x;
 u32 depth;
 u8 pal, bank, step, side, base;
@@ -1325,7 +1325,7 @@ u8 pal, bank, step, side, base;
     }
 }
 
-void setup_sprite_animation_entry(u32 slot, u8 id, u8 kind, u16 y, u16 x, u32 depth, u8 pal, u8 bank, u8 step) {
+void setup_sprite_animation_entry(u32 slot, medapart_id_t id, u8 kind, u16 y, u16 x, u32 depth, u8 pal, u8 bank, u8 step) {
     u32 flags;
     u32 fill;
 
@@ -1440,6 +1440,9 @@ void init_battle_scene(u32 mode, u32 id) {
     mem_fill8(&gGameWork.openedFrom, 0x14, 0);
     gGameWork.openedFrom = 3;
     gGameWork.shownId = id;
+#if NUM_MEDABOTS > 252
+    MEDAPARTS_SHOWN_ID = id;
+#endif
     switch (mode) {
     case 0:
         gGameWork.partSlot = 0;

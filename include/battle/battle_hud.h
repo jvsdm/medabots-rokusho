@@ -19,6 +19,6 @@ void load_bot_part_sprite(u32 rec);
 u32 bot_sprite_is_flipped(u32 rec);
 void setup_battle_bot_sprite_group(u32 rec, u32 x, u32 y);
 void decompress_two_bg1_layers(void);
-void get_bot_part_effective_values(u32 bot, u8 *out);
+void get_bot_part_effective_values(u32 bot, medapart_id_t *out);
 
 #endif // GUARD_BATTLE_BATTLE_HUD_H

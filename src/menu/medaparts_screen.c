@@ -165,7 +165,7 @@ void medaparts_list_handle_input(void) {
             gGameSubState++;
         }
     } else if (KEYS_LO(gNewKeys) & A_BUTTON) {
-        if ((u16)medapart_get_counts(gGameWork.shownId, gGameWork.partSlot)) {
+        if ((u16)medapart_get_counts(MEDAPARTS_SHOWN_ID, gGameWork.partSlot)) {
             play_sound_effect(4);
             if (gGameWork.openedFrom == 4)
                 gGameSubState = 0x40;
@@ -269,7 +269,7 @@ void medapart_detail_load_gfx(void) {
     zero = 0;
     CpuFastSet(&zero, gSpriteEntries, 0x01000800);
     REG_DISPCNT |= 0x1F60;
-    load_part_data(gGameWork.shownId, gGameWork.partSlot, &gGameWork.partAbility);
+    load_part_data(MEDAPARTS_SHOWN_ID, gGameWork.partSlot, &gGameWork.partAbility);
     medapart_detail_draw_skill();
     medapart_detail_draw_ability();
     medapart_detail_draw_skill_icon();
@@ -395,16 +395,16 @@ void medapart_detail_exit(void) {
         gGameSubState = 0x10;
         switch (gGameWork.partSlot) {
         case 0:
-            gGameWork.shownHead = gGameWork.shownId;
+            gGameWork.shownHead = MEDAPARTS_SHOWN_ID;
             break;
         case 1:
-            gGameWork.shownRightArm = gGameWork.shownId;
+            gGameWork.shownRightArm = MEDAPARTS_SHOWN_ID;
             break;
         case 2:
-            gGameWork.shownLeftArm = gGameWork.shownId;
+            gGameWork.shownLeftArm = MEDAPARTS_SHOWN_ID;
             break;
         case 3:
-            gGameWork.shownLegs = gGameWork.shownId;
+            gGameWork.shownLegs = MEDAPARTS_SHOWN_ID;
             break;
         }
         break;
@@ -608,7 +608,7 @@ void medapart_trade_choice_input(void) {
     medapart_trade_choice_cursor_input();
     if (KEYS_LO(gNewKeys) & A_BUTTON) {
         if (gGameWork.tradeChoice == 1) {
-            counts = (u16)medapart_get_counts(gGameWork.shownId, gGameWork.partSlot);
+            counts = (u16)medapart_get_counts(MEDAPARTS_SHOWN_ID, gGameWork.partSlot);
             if ((counts >> 8 & 0xFF) != (counts & 0xFF))
                 goto ok;
             play_sound_effect(6);
@@ -652,7 +652,7 @@ void medapart_trade_choice_dispatch(void) {
 }
 
 void medapart_trade_store_part(void) {
-    gLinkTradeData = (gGameWork.partSlot << 16) + gGameWork.shownId;
+    gLinkTradeData = (gGameWork.partSlot << 16) + MEDAPARTS_SHOWN_ID;
     gGameSubState++;
 }
 
@@ -670,8 +670,8 @@ static void medaparts_scroll_bg(void) {
 }
 
 static void medaparts_list_set_cursor_from_part(void) {
-    gGameWork.listTab = gGameWork.shownId / 4;
-    gGameWork.medalRow = gGameWork.shownId % 4;
+    gGameWork.listTab = MEDAPARTS_SHOWN_ID / 4;
+    gGameWork.medalRow = MEDAPARTS_SHOWN_ID % 4;
 }
 
 static void medaparts_list_draw_names(void) {
@@ -789,7 +789,7 @@ static u32 medaparts_list_row_input(void) {
         ret = 0;
     } else {
         play_sound_effect(2);
-        gGameWork.shownId = gGameWork.listTab * 4 + gGameWork.medalRow;
+        MEDAPARTS_SHOWN_ID = gGameWork.listTab * 4 + gGameWork.medalRow;
         medaparts_list_init_cursor();
         medapart_draw_sprite();
         ret = 1;
@@ -816,7 +816,7 @@ static u32 medaparts_list_page_input(void) {
         ret = 0;
     } else {
         play_sound_effect(2);
-        gGameWork.shownId = gGameWork.listTab * 4 + gGameWork.medalRow;
+        MEDAPARTS_SHOWN_ID = gGameWork.listTab * 4 + gGameWork.medalRow;
         draw_number_tall_bgcnt(gGameWork.listTab + 1, 0xB, 2, 2, REG_BG1CNT, 0x7360);
         medaparts_list_draw_names();
         medaparts_list_draw_counts();
@@ -847,7 +847,7 @@ static u32 medaparts_list_kind_input(void) {
         ret = 0;
     } else {
         play_sound_effect(2);
-        gGameWork.shownId = gGameWork.listTab * 4 + gGameWork.medalRow;
+        MEDAPARTS_SHOWN_ID = gGameWork.listTab * 4 + gGameWork.medalRow;
         write_tilemap_rect(10, 2, 0x10, 0, gUiTilemaps[gGameWork.partSlot + 0x59], REG_BG0CNT, 0x200);
         medaparts_list_draw_names();
         medaparts_list_draw_counts();
@@ -865,7 +865,7 @@ static void medaparts_list_load_part_sprite(void) {
     u8 *slot_buf;
     u32 fill;
 
-    gGameWork.shownId = gGameWork.listTab * 4 + gGameWork.medalRow;
+    MEDAPARTS_SHOWN_ID = gGameWork.listTab * 4 + gGameWork.medalRow;
     obj = (struct SpriteTree *)SPRITE_TREE_ADDR;
     mem_fill8((u8 *)obj, 0xD0, 0);
     oam_buf = (u8 *)SPRITE_TREE_OAMS_ADDR(0);
@@ -880,7 +880,7 @@ static void medaparts_list_load_part_sprite(void) {
     init_sprite_tree(obj, (u8 *)gSpriteWork, (struct SpriteNodeDesc **)gMedabotSpriteNodeDescs,
                      (struct SpriteNodeOam *)oam_buf);
     obj->oams = (struct SpriteNodeOam *)oam_buf;
-    draw_medapart_sprite(gSpriteWork->oamBuf, obj, gGameWork.shownId, gGameWork.partSlot, 0x3C, 0x28, 0x1C2, 8, 1);
+    draw_medapart_sprite(gSpriteWork->oamBuf, obj, MEDAPARTS_SHOWN_ID, gGameWork.partSlot, 0x3C, 0x28, 0x1C2, 8, 1);
 }
 
 static void medapart_draw_sprite(void) {
@@ -890,16 +890,16 @@ static void medapart_draw_sprite(void) {
     obj->oams = (struct SpriteNodeOam *)SPRITE_TREE_OAMS_ADDR(0);
     switch (gGameWork.partSlot) {
     case 0:
-        draw_medapart_sprite(gSpriteWork->oamBuf, obj, gGameWork.shownId, 0, 0x3C, 0x32, 0x1C2, 8, 1);
+        draw_medapart_sprite(gSpriteWork->oamBuf, obj, MEDAPARTS_SHOWN_ID, 0, 0x3C, 0x32, 0x1C2, 8, 1);
         break;
     case 1:
-        draw_medapart_sprite(gSpriteWork->oamBuf, obj, gGameWork.shownId, 1, 0x28, 0x3C, 0x1C2, 8, 1);
+        draw_medapart_sprite(gSpriteWork->oamBuf, obj, MEDAPARTS_SHOWN_ID, 1, 0x28, 0x3C, 0x1C2, 8, 1);
         break;
     case 2:
-        draw_medapart_sprite(gSpriteWork->oamBuf, obj, gGameWork.shownId, 2, 0x28, 0x28, 0x1C2, 8, 2);
+        draw_medapart_sprite(gSpriteWork->oamBuf, obj, MEDAPARTS_SHOWN_ID, 2, 0x28, 0x28, 0x1C2, 8, 2);
         break;
     case 3:
-        draw_medapart_sprite(gSpriteWork->oamBuf, obj, gGameWork.shownId, 3, 0x1E, 0x32, 0x1C2, 8, 1);
+        draw_medapart_sprite(gSpriteWork->oamBuf, obj, MEDAPARTS_SHOWN_ID, 3, 0x1E, 0x32, 0x1C2, 8, 1);
         break;
     }
     fill = 0x200;
@@ -916,33 +916,33 @@ static void load_medapart_sprite_by_slot(void) {
         obj->oams = (struct SpriteNodeOam *)SPRITE_TREE_OAMS_ADDR(0);
         switch (gGameWork.partSlot) {
         case 0:
-            draw_medapart_sprite(gSpriteWork->oamBuf, obj, gGameWork.shownId, 0, 0x3C, 0x32, 0x1C2, 8, 5);
+            draw_medapart_sprite(gSpriteWork->oamBuf, obj, MEDAPARTS_SHOWN_ID, 0, 0x3C, 0x32, 0x1C2, 8, 5);
             break;
         case 1:
-            draw_medapart_sprite(gSpriteWork->oamBuf, obj, gGameWork.shownId, 1, 0x28, 0x3C, 0x1C2, 8, 5);
+            draw_medapart_sprite(gSpriteWork->oamBuf, obj, MEDAPARTS_SHOWN_ID, 1, 0x28, 0x3C, 0x1C2, 8, 5);
             break;
         case 2:
-            draw_medapart_sprite(gSpriteWork->oamBuf, obj, gGameWork.shownId, 2, 0x28, 0x28, 0x1C2, 8, 6);
+            draw_medapart_sprite(gSpriteWork->oamBuf, obj, MEDAPARTS_SHOWN_ID, 2, 0x28, 0x28, 0x1C2, 8, 6);
             break;
         case 3:
-            draw_medapart_sprite(gSpriteWork->oamBuf, obj, gGameWork.shownId, 3, 0x1E, 0x32, 0x1C2, 8, 5);
+            draw_medapart_sprite(gSpriteWork->oamBuf, obj, MEDAPARTS_SHOWN_ID, 3, 0x1E, 0x32, 0x1C2, 8, 5);
             break;
         }
-    } else if (medapart_get_counts(gGameWork.shownId, gGameWork.partSlot)) {
+    } else if (medapart_get_counts(MEDAPARTS_SHOWN_ID, gGameWork.partSlot)) {
         obj = (struct SpriteTree *)SPRITE_TREE_ADDR;
         obj->oams = (struct SpriteNodeOam *)SPRITE_TREE_OAMS_ADDR(0);
         switch (gGameWork.partSlot) {
         case 0:
-            draw_medapart_sprite(gSpriteWork->oamBuf, obj, gGameWork.shownId, 0, 0x3C, 0x32, 0x1C2, 8, 5);
+            draw_medapart_sprite(gSpriteWork->oamBuf, obj, MEDAPARTS_SHOWN_ID, 0, 0x3C, 0x32, 0x1C2, 8, 5);
             break;
         case 1:
-            draw_medapart_sprite(gSpriteWork->oamBuf, obj, gGameWork.shownId, 1, 0x28, 0x3C, 0x1C2, 8, 5);
+            draw_medapart_sprite(gSpriteWork->oamBuf, obj, MEDAPARTS_SHOWN_ID, 1, 0x28, 0x3C, 0x1C2, 8, 5);
             break;
         case 2:
-            draw_medapart_sprite(gSpriteWork->oamBuf, obj, gGameWork.shownId, 2, 0x28, 0x28, 0x1C2, 8, 6);
+            draw_medapart_sprite(gSpriteWork->oamBuf, obj, MEDAPARTS_SHOWN_ID, 2, 0x28, 0x28, 0x1C2, 8, 6);
             break;
         case 3:
-            draw_medapart_sprite(gSpriteWork->oamBuf, obj, gGameWork.shownId, 3, 0x1E, 0x32, 0x1C2, 8, 5);
+            draw_medapart_sprite(gSpriteWork->oamBuf, obj, MEDAPARTS_SHOWN_ID, 3, 0x1E, 0x32, 0x1C2, 8, 5);
             break;
         }
     }
@@ -967,7 +967,7 @@ static void medapart_detail_init_sprite(void) {
     init_sprite_tree(obj, (u8 *)gSpriteWork, (struct SpriteNodeDesc **)gMedabotSpriteNodeDescs,
                      (struct SpriteNodeOam *)oam_buf);
     obj->oams = (struct SpriteNodeOam *)oam_buf;
-    draw_medapart_sprite(gSpriteWork->oamBuf, obj, gGameWork.shownId, gGameWork.partSlot, 0x3C, 0x28, 0x1C2, 8, 1);
+    draw_medapart_sprite(gSpriteWork->oamBuf, obj, MEDAPARTS_SHOWN_ID, gGameWork.partSlot, 0x3C, 0x28, 0x1C2, 8, 1);
 }
 
 // The skill's index into the detail help messages: special skills (100 and up) restart at 0.
@@ -1006,7 +1006,7 @@ static void medapart_detail_draw_skill_icon(void) {
 
 static void medapart_detail_draw_name(void) {
     disable_sprites(40, 15);
-    copy_bytes_short((void *)gMedapartNames[0][gGameWork.shownId * 4 + gGameWork.partSlot], gGameWork.textBuf, 15);
+    copy_bytes_short((void *)gMedapartNames[0][MEDAPARTS_SHOWN_ID * 4 + gGameWork.partSlot], gGameWork.textBuf, 15);
     render_text_sprites_at(gGameWork.textBuf, 40, 11, 3, 10, 13, 0, 1);
 }
 
@@ -1139,18 +1139,18 @@ static u32 medapart_detail_cycle_part_input(void) {
         goto none;
     if (KEYS_LO(gRepeatKeys) & DPAD_LEFT) {
         while (1) {
-            if (gGameWork.shownId == 0)
-                gGameWork.shownId = MEDAPART_COUNT - 1;
+            if (MEDAPARTS_SHOWN_ID == 0)
+                MEDAPARTS_SHOWN_ID = MEDAPART_COUNT - 1;
             else
-                gGameWork.shownId--;
-            counts = medapart_get_counts(gGameWork.shownId, gGameWork.partSlot);
+                MEDAPARTS_SHOWN_ID--;
+            counts = medapart_get_counts(MEDAPARTS_SHOWN_ID, gGameWork.partSlot);
             if (counts) {
                 if (gGameWork.openedFrom != 1)
                     break;
                 {
                     u32 hi = counts >> 8;
                     if (hi != (counts & 0xFF)) {
-                        load_part_data(gGameWork.shownId, gGameWork.partSlot, gGameWork.medalGfxRecord);
+                        load_part_data(MEDAPARTS_SHOWN_ID, gGameWork.partSlot, gGameWork.medalGfxRecord);
                         if (gTeamSlots[gGameWork.medabotsCursor].gender == gGameWork.medalGfxRecord[3])
                             break;
                     }
@@ -1160,18 +1160,18 @@ static u32 medapart_detail_cycle_part_input(void) {
     }
     if (KEYS_LO(gRepeatKeys) & DPAD_RIGHT) {
         while (1) {
-            if (gGameWork.shownId == MEDAPART_LAST)
-                gGameWork.shownId = 0;
+            if (MEDAPARTS_SHOWN_ID == MEDAPART_LAST)
+                MEDAPARTS_SHOWN_ID = 0;
             else
-                gGameWork.shownId++;
-            counts = medapart_get_counts(gGameWork.shownId, gGameWork.partSlot);
+                MEDAPARTS_SHOWN_ID++;
+            counts = medapart_get_counts(MEDAPARTS_SHOWN_ID, gGameWork.partSlot);
             if (counts) {
                 if (gGameWork.openedFrom != 1)
                     break;
                 {
                     u32 hi = counts >> 8;
                     if (hi != (counts & 0xFF)) {
-                        load_part_data(gGameWork.shownId, gGameWork.partSlot, gGameWork.medalGfxRecord);
+                        load_part_data(MEDAPARTS_SHOWN_ID, gGameWork.partSlot, gGameWork.medalGfxRecord);
                         if (gTeamSlots[gGameWork.medabotsCursor].gender == gGameWork.medalGfxRecord[3])
                             break;
                     }
@@ -1181,7 +1181,7 @@ static u32 medapart_detail_cycle_part_input(void) {
     }
     if (KEYS_LO(gRepeatKeys) & (DPAD_RIGHT | DPAD_LEFT)) {
         play_sound_effect(2);
-        load_part_data(gGameWork.shownId, gGameWork.partSlot, &gGameWork.partAbility);
+        load_part_data(MEDAPARTS_SHOWN_ID, gGameWork.partSlot, &gGameWork.partAbility);
         medapart_detail_draw_skill();
         medapart_detail_draw_ability();
         medapart_detail_draw_skill_icon();

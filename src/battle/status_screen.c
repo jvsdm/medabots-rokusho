@@ -26,9 +26,9 @@ static void status_draw_bot_sprite(u32 rec, u32 x, u32 y) {
         k = 1;
     else
         return;
-    get_bot_part_effective_values(rec, gBattleWork.partIds);
-    init_battle_medabot_sprites(gBattleWork.partIds[0], gBattleWork.partIds[1], gBattleWork.partIds[2],
-                                gBattleWork.partIds[3], rec, k * 4, x, y, side, 2, k * 4);
+    get_bot_part_effective_values(rec, BATTLE_PART_IDS);
+    init_battle_medabot_sprites(BATTLE_PART_IDS[0], BATTLE_PART_IDS[1], BATTLE_PART_IDS[2],
+                                BATTLE_PART_IDS[3], rec, k * 4, x, y, side, 2, k * 4);
 }
 
 void position_battle_team_cursors(u32 first, u32 flag) {
@@ -67,9 +67,9 @@ static void status_screen_setup_bot_sprites(u32 rec, u32 x, u32 y) {
         k = 1;
     else
         return;
-    get_bot_part_effective_values(rec, gBattleWork.partIds);
-    setup_battle_sprite_group(gBattleWork.partIds[0], gBattleWork.partIds[1], gBattleWork.partIds[2],
-                              gBattleWork.partIds[3], rec, k * 4, x, y, side, 2, k * 4);
+    get_bot_part_effective_values(rec, BATTLE_PART_IDS);
+    setup_battle_sprite_group(BATTLE_PART_IDS[0], BATTLE_PART_IDS[1], BATTLE_PART_IDS[2],
+                              BATTLE_PART_IDS[3], rec, k * 4, x, y, side, 2, k * 4);
     gSpriteEntries[k * 4 + 1].flags &= (u16)~SPRITE_FLAG_AFFINE;
     gSpriteEntries[k * 4 + 2].flags &= (u16)~SPRITE_FLAG_AFFINE;
 }
@@ -189,7 +189,7 @@ void status_draw_part_armor(void) {
     }
 }
 
-void set_portrait_parts(u8 head, u8 right_arm, u8 left_arm, u8 legs) {
+void set_portrait_parts(medapart_id_t head, medapart_id_t right_arm, medapart_id_t left_arm, medapart_id_t legs) {
     gGameWork.shownHead = head;
     gGameWork.shownRightArm = right_arm;
     gGameWork.shownLeftArm = left_arm;
@@ -357,9 +357,9 @@ void status_select_input(void) {
         status_draw_part_names();
         status_draw_part_ability_icons();
         status_draw_part_armor();
-        get_bot_part_effective_values(gGameWork.shownId + gGameWork.openedFrom * 3, gBattleWork.partIds);
-        set_portrait_parts(gBattleWork.partIds[0], gBattleWork.partIds[1], gBattleWork.partIds[2],
-                           gBattleWork.partIds[3]);
+        get_bot_part_effective_values(gGameWork.shownId + gGameWork.openedFrom * 3, BATTLE_PART_IDS);
+        set_portrait_parts(BATTLE_PART_IDS[0], BATTLE_PART_IDS[1], BATTLE_PART_IDS[2],
+                           BATTLE_PART_IDS[3]);
         status_reset_portrait();
         position_battle_team_cursors(gGameWork.openedFrom * 3, 0);
         battle_sprite_group_set_anim(0, 8);

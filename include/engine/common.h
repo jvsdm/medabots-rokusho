@@ -36,7 +36,7 @@ void battle_sprite_group_set_anim(
 void update_battle_sprite_orbiting_positions(
     u32 sprite, u32 idx,
     u32 unused); // guess: idle animation of a part-sprite Medabot (legs anchor, arms swing on a circle, head bobs)
-u32 validate_medapart_stats(u8 medal, u8 head, u8 rarm, u8 larm, u8 legs);
+u32 validate_medapart_stats(u8 medal, medapart_id_t head, medapart_id_t rarm, medapart_id_t larm, medapart_id_t legs);
 void modify_medapart_quantity(u32 id, u32 kind, u32 byte, u32 subtract,
                               u32 n); // byte 0 or 1 of the Medapart (id, kind): -= n, or += n capped at 99
 void fill_tilemap_pair_or_divide(
@@ -58,7 +58,7 @@ void return_to_field(void); // field sub-state 7: restore script sprites, resume
 void set_blend_effect_mode(u8 mode, u16 targets, u16 speed);
 u32 update_blend_effect(void); // 1 once the effect set up by set_blend_effect_mode is done
 s32 rng_percent(void);         // random 0-100
-void setup_sprite_animation_entry(u32 slot, u8 id, u8 kind, u16 y, u16 x, u32 depth, u8 pal, u8 bank, u8 step);
+void setup_sprite_animation_entry(u32 slot, medapart_id_t id, u8 kind, u16 y, u16 x, u32 depth, u8 pal, u8 bank, u8 step);
 void load_battle_script_entry_b(void);
 void apply_battle_blend_effect_b(void);
 void decompress_to_ewram_27000(const u8 *src);

@@ -364,11 +364,11 @@ void afterbattle_give_part(void) {
         gGameSubState = 62;
     } else {
         afterbattle_choose_won_part();
-        if (medapart_get_counts(gBattleWork.wonPartId, gBattleWork.wonPartKind))
+        if (medapart_get_counts(WON_PART_ID, gBattleWork.wonPartKind))
             gBattleWork.wonPartNew = 0;
         else
             gBattleWork.wonPartNew = 1;
-        medapart_add_quantity(gBattleWork.wonPartId, gBattleWork.wonPartKind, 1);
+        medapart_add_quantity(WON_PART_ID, gBattleWork.wonPartKind, 1);
         gGameSubState++;
     }
 }
@@ -381,7 +381,7 @@ void afterbattle_load_part_name(void) {
     setup_battle_result_sprite_animation();
     copy_bytes(gPartKindNames[gBattleWork.wonPartKind], gGameWork.textBuf, 14);
     tbl = gMedapartNames[0];
-    copy_bytes((const void *)tbl[gBattleWork.wonPartId * 4 + gBattleWork.wonPartKind], gGameWork.textBuf + 20, 15);
+    copy_bytes((const void *)tbl[WON_PART_ID * 4 + gBattleWork.wonPartKind], gGameWork.textBuf + 20, 15);
     gGameSubState++;
 }
 
@@ -710,7 +710,11 @@ void afterbattle_part_detail_open_screen(void) {
     case 0:
         mem_fill8(&game->openedFrom, 0x14, 0);
         game->openedFrom = 2;
+#if NUM_MEDABOTS > 252
+        MEDAPARTS_SHOWN_ID = WON_PART_ID;
+#else
         game->shownId = battle->wonPartId;
+#endif
         game->partSlot = kind;
         gGameState = MODE0_STATE_MEDAPARTS;
         gGameSubState = 0x10;
@@ -718,7 +722,11 @@ void afterbattle_part_detail_open_screen(void) {
     case 1:
         mem_fill8(&game->openedFrom, 0x14, 0);
         game->openedFrom = 2;
+#if NUM_MEDABOTS > 252
+        MEDAPARTS_SHOWN_ID = WON_PART_ID;
+#else
         game->shownId = battle->wonPartId;
+#endif
         game->partSlot = kind;
         gGameState = MODE0_STATE_MEDAPARTS;
         gGameSubState = 0x10;
@@ -726,7 +734,11 @@ void afterbattle_part_detail_open_screen(void) {
     case 2:
         mem_fill8(&game->openedFrom, 0x14, 0);
         game->openedFrom = 2;
+#if NUM_MEDABOTS > 252
+        MEDAPARTS_SHOWN_ID = WON_PART_ID;
+#else
         game->shownId = battle->wonPartId;
+#endif
         game->partSlot = kind;
         gGameState = MODE0_STATE_MEDAPARTS;
         gGameSubState = 0x10;
@@ -734,7 +746,11 @@ void afterbattle_part_detail_open_screen(void) {
     case 3:
         mem_fill8(&game->openedFrom, 0x14, 0);
         game->openedFrom = 2;
+#if NUM_MEDABOTS > 252
+        MEDAPARTS_SHOWN_ID = WON_PART_ID;
+#else
         game->shownId = battle->wonPartId;
+#endif
         game->partSlot = kind;
         gGameState = MODE0_STATE_MEDAPARTS;
         gGameSubState = 0x10;
@@ -790,7 +806,7 @@ void afterbattle_part_detail_restore_screen(void) {
     setup_battle_result_sprite_animation();
     copy_bytes(gPartKindNames[gBattleWork.wonPartKind], gGameWork.textBuf, 14);
     tbl = gMedapartNames[0];
-    copy_bytes((const void *)tbl[gBattleWork.wonPartId * 4 + gBattleWork.wonPartKind], gGameWork.textBuf + 20, 15);
+    copy_bytes((const void *)tbl[WON_PART_ID * 4 + gBattleWork.wonPartKind], gGameWork.textBuf + 20, 15);
     gGameWork.stepCounter = 0;
     gGameSubState++;
 }
@@ -1109,10 +1125,16 @@ u32 afterbattle_pick_unowned_part(void) {
         if (base[k = slot + 3].present) {
             part = rng_next_byte() & 3;
             for (j = 0, bb = base; j < 4; j++) {
+#if NUM_MEDABOTS > 252
+                if (!medapart_get_counts(gBattleBots[slot + 3].parts[part].partId, part)) {
+                    gBattleWork.wonPartKind = part;
+                    SET_WON_PART_ID(gBattleBots[slot + 3].parts[part].partId);
+#else
                 part_id = (u8 *)(part * 24 + ((slot + 3) << 8) + (u32)bb) + 0x5F;
                 if (!medapart_get_counts(*part_id, part)) {
                     gBattleWork.wonPartKind = part;
-                    gBattleWork.wonPartId = *part_id;
+                    WON_PART_ID = *part_id;
+#endif
                     return 1;
                 }
                 part = (part + 1) & 3;
@@ -1137,7 +1159,7 @@ void battle_pick_random_bot_part(u32 first) {
         k = first + slot;
         if (gBattleBots[k].present) {
             gBattleWork.wonPartKind = rng_next_byte() & 3;
-            gBattleWork.wonPartId = gBattleBots[k].parts[gBattleWork.wonPartKind].partId;
+            SET_WON_PART_ID(gBattleBots[k].parts[gBattleWork.wonPartKind].partId);
             gBattleWork.lossBot = k;
             return;
         }
@@ -1156,16 +1178,16 @@ void battle_pick_random_bot_part(u32 first) {
 static void setup_battle_result_sprite(void) {
     switch (gBattleWork.wonPartKind) {
     case 0:
-        setup_sprite_animation_entry(0, gBattleWork.wonPartId, 0, 0xC2, 0x50, 1, 8, 0, 1);
+        setup_sprite_animation_entry(0, WON_PART_ID, 0, 0xC2, 0x50, 1, 8, 0, 1);
         break;
     case 1:
-        setup_sprite_animation_entry(0, gBattleWork.wonPartId, 1, 0xCC, 0x38, 1, 7, 0, 1);
+        setup_sprite_animation_entry(0, WON_PART_ID, 1, 0xCC, 0x38, 1, 7, 0, 1);
         break;
     case 2:
-        setup_sprite_animation_entry(0, gBattleWork.wonPartId, 2, 0xB8, 0x38, 1, 6, 1, 1);
+        setup_sprite_animation_entry(0, WON_PART_ID, 2, 0xB8, 0x38, 1, 6, 1, 1);
         break;
     case 3:
-        setup_sprite_animation_entry(0, gBattleWork.wonPartId, 3, 0xC2, 0x2E, 1, 5, 0, 1);
+        setup_sprite_animation_entry(0, WON_PART_ID, 3, 0xC2, 0x2E, 1, 5, 0, 1);
         break;
     }
 }
@@ -1187,16 +1209,16 @@ static void setup_battle_result_sprite_animation(void) {
     init_medabot_sprite_tree();
     switch (gBattleWork.wonPartKind) {
     case 0:
-        setup_sprite_animation_entry(0, gBattleWork.wonPartId, 0, 0xC2, 0x3C, 1, 8, 0, 0);
+        setup_sprite_animation_entry(0, WON_PART_ID, 0, 0xC2, 0x3C, 1, 8, 0, 0);
         break;
     case 1:
-        setup_sprite_animation_entry(0, gBattleWork.wonPartId, 1, 0xCC, 0x28, 1, 7, 0, 0);
+        setup_sprite_animation_entry(0, WON_PART_ID, 1, 0xCC, 0x28, 1, 7, 0, 0);
         break;
     case 2:
-        setup_sprite_animation_entry(0, gBattleWork.wonPartId, 2, 0xB8, 0x28, 1, 6, 1, 0);
+        setup_sprite_animation_entry(0, WON_PART_ID, 2, 0xB8, 0x28, 1, 6, 1, 0);
         break;
     case 3:
-        setup_sprite_animation_entry(0, gBattleWork.wonPartId, 3, 0xC2, 0x1E, 1, 5, 0, 0);
+        setup_sprite_animation_entry(0, WON_PART_ID, 3, 0xC2, 0x1E, 1, 5, 0, 0);
         break;
     }
 }

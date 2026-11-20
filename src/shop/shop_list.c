@@ -81,9 +81,15 @@ void shop_list_init(void) {
         list = (struct ShopSellEntry *)MENU_LIST_ADDR;
         prices = (u32 *)(MENU_LIST_ADDR + 4);
         for (; i < 4; i++) {
+#if NUM_MEDABOTS > 252
+            const u16 *stock = &gShopStockWide[gShopId * 4 + i];
+
+            if (*stock != 0xFFFF && (*stock != 0x20 || gMenuWork->part_kind == 3)) {
+#else
             const u8 *stock = (const u8 *)(gShopId * 4 + i + (u32)tbl);
 
             if (*stock != 0xFF && (*stock != 0x20 || gMenuWork->part_kind == 3)) {
+#endif
                 list[i].id = *stock;
                 list[i].count = gMedapartInventory[list[i].id * 2 + gMenuWork->part_kind * MEDAPART_INV_STRIDE];
                 load_part_data(list[i].id, gMenuWork->part_kind, &gGameWork.partAbility);

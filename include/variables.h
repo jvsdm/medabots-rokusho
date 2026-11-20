@@ -1585,6 +1585,10 @@ extern struct SpriteFrame *const *const gMenuSpriteFrameSets[];
 extern struct SpriteFrame *const *const gSpriteFrameSets3[];
 extern const struct MapNpcRecord *const gAreaNpcRecords[];
 extern u8 gListWorkBuffer[];  // shared work buffer; the shop list keeps the cart there (quantity per sell-list entry)
+#if NUM_MEDABOTS > 252
+extern const u16 gShopStockWide[]; // estoque com ids de 16 bits (expansao), fim 0xFFFF
+extern const u8 gEncounterPartHi[]; // byte alto dos ids de peca de cada grupo de inimigos (grupo * 3 + registro)
+#endif
 extern const u8 gShopStock[]; // 4 Medapart ids per shop (gShopId * 4 + i); 0xFF ends
 
 extern u16 gFieldPlayerX; // FAKEMATCH: = gFieldWork.player_x; field_debug only matches with a separate symbol (the

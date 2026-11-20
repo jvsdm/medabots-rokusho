@@ -289,7 +289,12 @@ struct GameWork {
                           // Medal transform frame counter
     u8 tradeChoice;       // Medals: choice from medal_trade_choice_input (0 A, 2 B)
     u8 medalsSongStarted; // Medals screen: song 7 started (when opened with openedFrom == 4)
+    #if NUM_MEDABOTS > 252
+    u16 shownPartId; // id de peca mostrado na tela Medaparts (MEDAPARTS_SHOWN_ID)
+    u8 filler4E[0x2];
+    #else
     u8 filler4C[0x4];
+    #endif
     u8 medabotsMode; // Medabots screen mode: 0 plain (from the Medawatch), 1-3 team select (guess: battle type; 3 needs
                      // all three picks)
     u8 medabotsCursor; // Medabots screen: cursor slot (0-8)
@@ -323,10 +328,10 @@ struct GameWork {
     u8 noAffineSprites; // set: the Medabot sprite builder (sprite_engine) turns affine mode off for the parts
     u8 shownMedal; // shown Medabot: Medal slot (0x1E none), then shownHead-9B its four Medaparts (>= 120 none); the
                    // detail screen's edit copy (medabot_detail_take_apart / assign_medal_to_team_slot)
-    u8 shownHead;
-    u8 shownRightArm;
-    u8 shownLeftArm;
-    u8 shownLegs;
+    medapart_id_t shownHead;
+    medapart_id_t shownRightArm;
+    medapart_id_t shownLeftArm;
+    medapart_id_t shownLegs;
     u8 battleResult; // Robattle result: 0 undecided, 1 won (song 14, counts gRobattleCounts[1]), 2 lost
     u8 filler9D;
     u8 textBuf[0x50]; // digit buffer (divide_by_10000); also four 0x14-byte name buffers for messages
@@ -572,7 +577,7 @@ struct BattlePart {
                    // (battle_process_speed_and_action)
     u8 proximity;  // success bonus for melee skill types (calc_battle_action_speed)
     u8 remoteness; // success bonus for ranged skill types (calc_battle_action_speed)
-    u8 partId;     // part id (battle_bots_load_parts)
+    medapart_id_t partId;     // part id (battle_bots_load_parts)
 };
 
 // 8-byte entry of the sort buffer at 0x02023000, sorted by key then key2, largest first (sort_buffer_descending).
@@ -638,7 +643,12 @@ struct BattleWork {
     u8 partIds[4]; // scratch: a Medabot's 4 shown part ids (get_bot_part_effective_values, for draw_medabot_sprite);
                    // also the AI part order (gAiPartOrders, battle_ai_roll_part_order) and a saved actor
                    // (interrupt_skills)
+    #if NUM_MEDABOTS > 252
+    u16 partIdsWide[4]; // ids de 16 bits de get_bot_part_effective_values (BATTLE_PART_IDS)
+    u8 filler70[0x4];
+    #else
     u8 filler68[0xC];
+    #endif
     u8 battlefieldEffect[8]; // copied from gBattlefieldEffectParams[battlefield] (load_battle_script_entry_b): BG
                              // scroll movement; [3] nonzero: [4] << 8 | [5] -> REG_BLDALPHA
     u8 fieldAnimFrame;       // battlefield animation frame, 0-0x7F (advance_battle_animation_frame)
@@ -736,7 +746,12 @@ struct BattleWork {
                         // (closeup_left_pose_step)
     u8 closeupRightPose;   // right close-up Medabot pose; bit 7 = finished (closeup_right_pose_step)
     u8 closeupPoseBase[2]; // per close-up side (0 left, 1 right): pose base 0 or 0x28, passed to draw_medabot_sprite
+    #if NUM_MEDABOTS > 252
+    u8 wonPartIdHi;  // byte alto de wonPartId (id de peca de 16 bits)
+    u8 prizePartHi;  // byte alto de prizePart
+    #else
     u8 filler116[0x2];
+    #endif
     u8 partChanged;  // nonzero: restore_changed_part writes savedPart back into the acting Medabot's part
     u8 changeSkill;  // Change skill family: part data[1] - 0x37 (0 Change ... 4 HealChange; change_transform_part)
     u8 changePartId; // id of the part swapped in by a Change skill (change_transform_part)
@@ -822,10 +837,10 @@ struct BattleBot {
     u8 teamState; // nonzero: record in use
     u8 gender;
     u8 medalId;
-    u8 head; // part ids: head, right arm, left arm, legs (battle_bots_load_parts)
-    u8 rightArm;
-    u8 leftArm;
-    u8 legs;
+    medapart_id_t head; // part ids: head, right arm, left arm, legs (battle_bots_load_parts)
+    medapart_id_t rightArm;
+    medapart_id_t leftArm;
+    medapart_id_t legs;
     u8 teamSlot;                // TeamSlot.slotId
     struct BattlePart parts[4]; // head, right arm, left arm, legs
     u8 medaforce[6];            // chosen Medaforce: gMedaforceRecords record (battle_bot_select_medaforce)
@@ -896,10 +911,10 @@ struct TeamSlot {
     u8 state;  // 0 empty, 1 bare Tinpet (team_add_tinpet), 2 has a Medal, 3 assembled (count_assembled_medabots)
     u8 gender; // Tinpet gender, 0 male / 1 female (team_add_tinpet; Medapart gender gGameWork.partGender must match)
     u8 medal;  // Medal id (MEDAL_*, MEDAL_NONE = none)
-    u8 head;   // Medapart ids (validate_medapart_stats); a bare Tinpet part is 0x78 + gender
-    u8 rightArm;
-    u8 leftArm;
-    u8 legs;
+    medapart_id_t head;   // Medapart ids (validate_medapart_stats); a bare Tinpet part is 0x78 + gender
+    medapart_id_t rightArm;
+    medapart_id_t leftArm;
+    medapart_id_t legs;
     u8 slotId; // own slot index (team_init_order); battle bots keep it at BattleBot.teamSlot
 };
 

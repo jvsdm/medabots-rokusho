@@ -12,7 +12,7 @@ void status_draw_medal_name(void);
 void status_draw_part_names(void);
 void status_draw_part_ability_icons(void);
 void status_draw_part_armor(void);
-void set_portrait_parts(u8 head, u8 right_arm, u8 left_arm, u8 legs);
+void set_portrait_parts(medapart_id_t head, medapart_id_t right_arm, medapart_id_t left_arm, medapart_id_t legs);
 void status_init_portrait(void);
 void status_draw_team_sprites(void);
 void status_next_other_slot(void);
