@@ -15,6 +15,13 @@
 #define MEDAPART_INV_STRIDE (NUM_MEDABOTS * 2)          // bytes por tipo de peca no inventario (quantidade, em uso)
 #define MEDAPART_INV_SIZE (4 * MEDAPART_INV_STRIDE)
 #define MEDAPART_PAGE_LAST ((NUM_MEDABOTS + 3) / 4 - 1) // lista de Medaparts: 4 por pagina
+// contador dos lacos da loja (lista de ate NUM_MEDABOTS itens): s8 no original; com mais de 127 itens vira s16
+// (a expansao binaria trocava asrs por lsrs nesses lacos)
+#if NUM_MEDABOTS > 127
+typedef s16 medapart_idx_t;
+#else
+typedef s8 medapart_idx_t;
+#endif
 
 // Tinpet / Medapart gender (TeamSlot.gender, part data[3]); a Medapart fits only a Tinpet of its own gender
 // (runtime: a female Tinpet takes the Watergun head, walkthrough segment 72).

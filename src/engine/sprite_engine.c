@@ -4,6 +4,7 @@
 // Used by the menus, battle and field scenes; talks to engine/oam and engine/decompress.
 
 #include "global.h"
+#include "constants/medaparts.h"
 
 // guess: enters one of the link scenes (game mode 2, states 26 / 17 / 16 / 20) from the menus
 void goto_link_scene(u32 scene) {
@@ -696,7 +697,11 @@ u32 load_sprite_tree_recursive(struct SpriteNodeDesc **nodes, struct SpriteTileR
     u32 total = 0;
     s32 key = node; // compared as (u8)key
     struct SpriteNodeDesc *desc = nodes[node];
+#if NUM_MEDABOTS > 120
+    u16 frame = 0; // seletor de 8 bits: ate 256 imagens por molde (bots novos usam as vagas 128-255)
+#else
     u8 frame = 0;
+#endif
     u32 affine = 0;
     u32 size = 0;
     struct SpriteNodeOam *obj;

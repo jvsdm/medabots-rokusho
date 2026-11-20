@@ -22,7 +22,7 @@ void shop_list_reset_scroll(void) {
 }
 
 void shop_list_init(void) {
-    s8 i;
+    medapart_idx_t i;
 
     REG_DISPCNT |= 0x200;
     REG_BG1CNT = 0x1B05;
@@ -166,7 +166,7 @@ static inline u32 cart_cost(s32 i) {
 
 void shop_purchase_menu_handler(void) {
     u8 idx;
-    s8 i;
+    medapart_idx_t i;
 
     sprite_bob_x(8, gFrameCounter, 4);
     update_list_scroll_arrows();
@@ -347,7 +347,7 @@ void transition_fade_to_battle(void) {
         init_battle_scene(mode, list[menu->list_cursor].id);
         gGameMode = GAME_MODE_MENU_BATTLE;
     } else {
-        s8 i;
+        medapart_idx_t i;
 
         REG_DISPCNT &= 0xFDFF;
         for (i = 0; i < 2; i++)
@@ -373,7 +373,7 @@ void advance_substate_on_handler_complete_1c(void) {
 }
 
 void shop_complete_transaction(void) {
-    s8 i;
+    medapart_idx_t i;
 
     if (!poll_choice_menu())
         return;
