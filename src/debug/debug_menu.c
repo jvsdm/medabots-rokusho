@@ -309,14 +309,14 @@ void debug_parts_input(void) {
         break;
     }
     if (KEYS_LO(gRepeatKeys) & DPAD_RIGHT) {
-        if (gGameWork.debugValues[gGameWork.debugRow] == MEDAPART_LAST)
+        if (gGameWork.debugValues[gGameWork.debugRow] == DEBUG_PART_LAST)
             gGameWork.debugValues[gGameWork.debugRow] = 0;
         else
             gGameWork.debugValues[gGameWork.debugRow]++;
     }
     if (KEYS_LO(gRepeatKeys) & DPAD_LEFT) {
         if (gGameWork.debugValues[gGameWork.debugRow] == 0)
-            gGameWork.debugValues[gGameWork.debugRow] = MEDAPART_LAST;
+            gGameWork.debugValues[gGameWork.debugRow] = DEBUG_PART_LAST;
         else
             gGameWork.debugValues[gGameWork.debugRow]--;
     }

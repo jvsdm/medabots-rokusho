@@ -14,6 +14,7 @@
 #define MEDAPART_BARE_TINPET NUM_MEDABOTS
 #define MEDAPART_INV_STRIDE (NUM_MEDABOTS * 2)          // bytes por tipo de peca no inventario (quantidade, em uso)
 #define MEDAPART_INV_SIZE (4 * MEDAPART_INV_STRIDE)
+#define DEBUG_PART_LAST (MEDAPART_LAST > 0xFF ? 0xFF : MEDAPART_LAST) // menu de debug guarda o id em 1 byte
 #define MEDAPART_PAGE_LAST ((NUM_MEDABOTS + 3) / 4 - 1) // lista de Medaparts: 4 por pagina
 // id de peca: 1 byte no original (e ate 252 bots: Tinpet N/N+1, 0xFF = nenhum); com mais bots, 16 bits
 #if NUM_MEDABOTS > 252
