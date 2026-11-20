@@ -96,8 +96,15 @@ void init_enemy_bot_medal(u8 i) {
     gBattleBots[i + 3].medal.aimSkillType = (&gGameWork.partAbility)[2];
     gBattleBots[i + 3].medal.compatibility = (&gGameWork.partAbility)[7];
     gBattleBots[i + 3].medal.rotationLen = gBattleWork.encounterBots[i].rotationLen;
+#if NUM_MEDABOTS > 252
+    // nome pelo id completo da cabeca (byte alto em gEncounterPartHi, como em init_opponent_bot_slots)
+    copy_bytes_short((const void *)gMedabotNames[gBattleWork.encounterBots[i].parts[0] +
+                                                 (gEncounterPartHi[gFieldWork.battle_id * 3 + i] << 8)],
+                     gBattleBots[i + 3].medal.name, 0xE);
+#else
     copy_bytes_short((const void *)gMedabotNames[gBattleWork.encounterBots[i].parts[0]], gBattleBots[i + 3].medal.name,
                      0xE);
+#endif
     for (k = 0; k <= 3; k++) {
         gBattleBots[i + 3].medal.rotation[k * 2] = gBattleWork.encounterBots[i].rotation[k] >> 4;
         gBattleBots[i + 3].medal.rotation[k * 2 + 1] = gBattleWork.encounterBots[i].rotation[k] & 0xF;
