@@ -18,6 +18,9 @@
 #define MEDAPART_INV_SIZE (4 * MEDAPART_INV_STRIDE)
 #define DEBUG_PART_LAST (MEDAPART_LAST > 0xFF ? 0xFF : MEDAPART_LAST) // menu de debug guarda o id em 1 byte
 #define MEDAPART_PAGE_LAST ((NUM_MEDABOTS + 3) / 4 - 1) // lista de Medaparts: 4 por pagina
+// Medachange (bots do Navi): a forma k (1..) so existe como desenho, no id N + 2 + k - 1 (depois do Tinpet N/N+1),
+// fora da lista, do inventario e da contagem de paginas
+#define MEDACHANGE_FORM_ID(k) (NUM_MEDABOTS + 1 + (k))
 // id de peca: 1 byte no original (e ate 252 bots: Tinpet N/N+1, 0xFF = nenhum); com mais bots, 16 bits
 #if NUM_MEDABOTS > 252
 typedef u16 medapart_id_t;
