@@ -15,7 +15,6 @@ void battle_bot_select_medaforce(u32 rec, u32 part);
 void battle_bot_select_part(u32 rec, u32 part);
 #ifdef NAVI_MOLDS
 u32 bot_can_medachange(u32 rec);
-u32 medachange_arm_blocked(u32 rec, u32 part);
 u32 bot_medachange_toggle(u32 rec);
 void bot_medachange_tick(u32 rec);
 #endif

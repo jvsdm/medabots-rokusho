@@ -322,12 +322,6 @@ void robattle_parts_menu_input(void) {
         gGameWork.stepCounter = 0;
         gGameSubState++;
     } else if (KEYS_LO(gNewKeys) & A_BUTTON) {
-#ifdef NAVI_MOLDS
-        if (medachange_arm_blocked(gBattleWork.commandBot, gBattleWork.partCursor)) {   // na forma, sem bracos
-            play_sound_effect(5);
-            return;
-        }
-#endif
         play_sound_effect(4);
         target_marker_hide();
         gGameWork.stepTimer = 0;
