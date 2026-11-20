@@ -690,13 +690,49 @@ u16 init_oam_sprite_entry(struct OamFull *oam, struct SpriteNodeDesc *desc, u8 p
     return n;
 }
 
+#ifdef NAVI_MOLDS
+// Bots do Medarot Navi (tools/decomp_navi.py; Toolkit: inject/src/navi_molds.c). A peca do Navi marca a entrada com
+// `navi`: o no usa o registro do Navi (pivo, juntas, tamanho, lista de imagens) no mesmo ID do Medabots, e o movimento
+// do Medabots continua servindo. Nos sem entrada voltam a tabela do Medabots.
+static const struct SpriteTileRef *navi_entry(const struct SpriteTileRef *list, u32 node) {
+    if (list != NULL)
+        for (; list->node; list++)
+            if (list->node == (node & 0xFF))
+                return list;
+    return NULL;
+}
+
+static struct SpriteNodeDesc **navi_nodes(struct SpriteNodeDesc **nodes, const struct SpriteTileRef *list, u32 node) {
+    const struct SpriteTileRef *e = navi_entry(list, node);
+
+    if (e != NULL && e->navi)
+        return (struct SpriteNodeDesc **)gNaviSpriteNodeDescs;
+    if (nodes == (struct SpriteNodeDesc **)gNaviSpriteNodeDescs)
+        return (struct SpriteNodeDesc **)gMedabotSpriteNodeDescs;
+    return nodes;
+}
+
+// px que o bot inteiro sobe (pernas do Navi na linha do chao do Medabots)
+static s32 navi_lift(const struct SpriteTileRef *list) {
+    if (list != NULL)
+        for (; list->node; list++)
+            if (list->navi && list->lift)
+                return (s8)list->lift;
+    return 0;
+}
+#endif
+
 // Loads the OBJ tiles of a sprite tree (and the palette of the list's first node) into VRAM via gDecompressBuffer +
 // 0x800.
 u32 load_sprite_tree_recursive(struct SpriteNodeDesc **nodes, struct SpriteTileRef *list, u8 node, u8 pal,
                                struct SpriteNodeOam *oams, u16 *tile, u32 alt) {
     u32 total = 0;
     s32 key = node; // compared as (u8)key
+#ifdef NAVI_MOLDS
+    struct SpriteNodeDesc *desc = (nodes = navi_nodes(nodes, list, node))[node];
+#else
     struct SpriteNodeDesc *desc = nodes[node];
+#endif
 #if NUM_MEDABOTS > 120
     u16 frame = 0; // seletor de 8 bits: ate 256 imagens por molde (bots novos usam as vagas 128-255)
 #else
@@ -750,7 +786,20 @@ u32 load_sprite_tree_recursive(struct SpriteNodeDesc **nodes, struct SpriteTileR
 
 static void load_sprite_tiles_by_table(struct SpriteNodeDesc **nodes, struct SpriteNodeOam *oams,
                                        struct SpriteTileRef *list, u8 node, u8 k) {
+#ifdef NAVI_MOLDS
+    // lado 1: os bracos trocam as imagens peca a peca; com tamanhos diferentes (braco 64x64 de uma peca do Navi contra
+    // um do Medabots) ou peca do Navi com arte propria do lado 1 (alt), cada braco fica com a sua imagem
+    struct SpriteNodeDesc *const *core = (struct SpriteNodeDesc *const *)gMedabotSpriteNodeDescs;
+    const struct SpriteTileRef *e = navi_entry(list, node);
+    struct SpriteNodeDesc *desc;
+
+    if ((e != NULL && e->navi && e->alt) || core[node]->width != core[k]->width ||
+        core[node]->height != core[k]->height)
+        return;
+    desc = navi_nodes(nodes, list, node)[node];
+#else
     struct SpriteNodeDesc *desc = nodes[node];
+#endif
 
     if (list != NULL) {
         while (list->node) {
@@ -853,8 +902,32 @@ u8 build_medabot_sprite(struct SpriteWork *work, u16 *affine, u32 side, struct O
     return gSpriteWork->oamCount;
 }
 
+#ifdef NAVI_MOLDS
+static void render_sprite_node_body(struct SpriteTree *obj, struct SpriteTileRef *list, u8 node, s32 y, s32 x,
+                                    s16 depth, s16 angle, u8 flip);
+
+// Escolhe a tabela de moldes do no (no lado 1, a do no espelhado, cuja imagem e geometria sao as desenhadas ali) e,
+// na raiz (no 1), sobe o bot do Navi ate a linha do chao; os filhos passam de novo por aqui.
 void render_sprite_node_recursive(struct SpriteTree *obj, struct SpriteTileRef *list, u8 node, s32 y, s32 x, s16 depth,
                                   s16 angle, u8 flip) {
+    struct SpriteNodeDesc **saved = obj->nodes;
+    u32 drawn = node;
+
+    if (node == 1)
+        y -= navi_lift(list) << 8;
+    if (flip && navi_entry(list, gMirroredPartNodeNavi[node]) != NULL)
+        drawn = gMirroredPartNodeNavi[node];
+    obj->nodes = navi_nodes(saved, list, drawn);
+    render_sprite_node_body(obj, list, node, y, x, depth, angle, flip);
+    obj->nodes = saved;
+}
+
+static void render_sprite_node_body(struct SpriteTree *obj, struct SpriteTileRef *list, u8 node, s32 y, s32 x,
+                                    s16 depth, s16 angle, u8 flip) {
+#else
+void render_sprite_node_recursive(struct SpriteTree *obj, struct SpriteTileRef *list, u8 node, s32 y, s32 x, s16 depth,
+                                  s16 angle, u8 flip) {
+#endif
     s32 oy = y;
     s32 ox = x;
     s16 rot;
@@ -871,7 +944,11 @@ void render_sprite_node_recursive(struct SpriteTree *obj, struct SpriteTileRef *
     struct OamFull *entry;
 
     if (flip) {
+#ifdef NAVI_MOLDS
+        u8 mirror_node = gMirroredPartNodeNavi[node];
+#else
         u8 mirror_node = gMirroredPartNode[node];
+#endif
         desc = obj->nodes[mirror_node];
         rot = obj->oams[mirror_node].rotation;
         offx = obj->oams[mirror_node].offsetX;
@@ -1043,8 +1120,13 @@ void draw_medapart_sprite(struct OamData *oam, struct SpriteTree *obj, u32 id, u
         gMedabotSpriteSlots[slot].flags |= 4;
         gMedabotSpriteSlots[slot].flags |= 8;
     } else if (gMedabotSpriteSlots[slot].flags & 8) {
+#ifdef NAVI_MOLDS
+        x -= navi_nodes(obj->nodes, list, list->node)[list->node]->jointX;
+        y -= navi_nodes(obj->nodes, list, list->node)[list->node]->jointY;
+#else
         x -= obj->nodes[list->node]->jointX;
         y -= obj->nodes[list->node]->jointY;
+#endif
         render_sprite_node_recursive(obj, list, list->node, x << 8, y << 8, tile, 0, slot);
     }
 }

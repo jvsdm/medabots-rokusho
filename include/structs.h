@@ -1301,7 +1301,13 @@ struct SpriteTileRef {
     u32 frame : 8;
     u32 affine : 1; // draw with an affine matrix
     u32 alt : 1;    // frame + 1 on the alternate side; skipped by the tile copy loops
+#ifdef NAVI_MOLDS
+    u32 navi : 1;     // peca do Medarot Navi: o molde vem de gNaviSpriteNodeDescs (tools/decomp_navi.py)
+    u32 unused17 : 7;
+    u32 lift : 8;     // 1a entrada das pernas do Navi: px (s8) que o bot sobe ate a linha do chao do Medabots
+#else
     u32 unused16 : 16;
+#endif
 };
 
 // Per-node OAM entry and transform of a sprite tree (16 bytes).

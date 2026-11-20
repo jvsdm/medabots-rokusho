@@ -1278,6 +1278,10 @@ extern const struct ObjAffineDstData
     gAffineIdentityRotated;                           // identity affine matrix (render_sprite_if_visible_rotated)
 extern const struct ObjAffineDstData gAffineIdentity; // identity affine matrix (render_sprite_node_recursive)
 extern const u8 gMirroredPartNode[]; // mirrored sprite node index per node (render_sprite_node_recursive)
+#ifdef NAVI_MOLDS
+extern const u8 gMirroredPartNodeNavi[]; // 64 moldes (50+ = moldes novos do Navi)
+extern const u8 gNaviSpriteNodeDescs[];  // tabela de moldes do Navi (mesmos IDs; geometria do Navi)
+#endif
 extern const struct TextBufTable4
     gTextBufferPtrs;                   // the 4 text buffers 0x030004DE + 0x14 * n (copy_string_to_text_buffer)
 extern const u8 gTextScrollHeadingX[]; // first tilemap column by gMenuWork->cursor (text_scroll_shift_row)
