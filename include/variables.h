@@ -1281,6 +1281,9 @@ extern const u8 gMirroredPartNode[]; // mirrored sprite node index per node (ren
 #ifdef NAVI_MOLDS
 extern const u8 gMirroredPartNodeNavi[]; // 64 moldes (50+ = moldes novos do Navi)
 extern const u8 gNaviSpriteNodeDescs[];  // tabela de moldes do Navi (mesmos IDs; geometria do Navi)
+extern const u8 gNaviMedachange[];       // por id de bot: 1 = as pernas tem forma de Medachange
+extern const u8 sMedachangeLabel[], sMedachangeBackLabel[];   // rotulos da cruz de MF
+extern const u8 sMedachangeOnMsg[], sMedachangeOffMsg[];      // mensagens da luta
 #endif
 extern const struct TextBufTable4
     gTextBufferPtrs;                   // the 4 text buffers 0x030004DE + 0x14 * n (copy_string_to_text_buffer)

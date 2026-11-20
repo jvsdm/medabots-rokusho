@@ -212,6 +212,9 @@ void robattle_command_commit(void) {
     update_all_battle_status_sprites();
     bot_pointer_line_animate(gBattleWork.commandBot);
     update_battle_sprite_orbiting_positions(BOT_SPRITE_HEAD(gBattleWork.commandBot), gBattleWork.commandBot, 0);
+#ifdef NAVI_MOLDS
+    gBattleBots[gBattleWork.commandBot].medachangePending = 0;
+#endif
     switch (gBattleWork.ringSlot) {
     case 0:
         battle_bot_select_part(gBattleWork.commandBot, gBattleWork.partCursor);
@@ -219,8 +222,15 @@ void robattle_command_commit(void) {
     case 1:
         if (gBattleWork.partCursor)
             battle_bot_select_medaforce(gBattleWork.commandBot, gBattleWork.partCursor - 1);
-        else
+        else {
             battle_bot_select_part(gBattleWork.commandBot, 0);
+#ifdef NAVI_MOLDS
+            // Charge MF de um bot com forma (ou ja transformado) = Medachange
+            if (gBattleBots[gBattleWork.commandBot].medachangeTurns ||
+                bot_can_medachange(gBattleWork.commandBot))
+                gBattleBots[gBattleWork.commandBot].medachangePending = 1;
+#endif
+        }
         break;
     default:
         process_bot_battle_turn(gBattleWork.commandBot);
@@ -312,6 +322,12 @@ void robattle_parts_menu_input(void) {
         gGameWork.stepCounter = 0;
         gGameSubState++;
     } else if (KEYS_LO(gNewKeys) & A_BUTTON) {
+#ifdef NAVI_MOLDS
+        if (medachange_arm_blocked(gBattleWork.commandBot, gBattleWork.partCursor)) {   // na forma, sem bracos
+            play_sound_effect(5);
+            return;
+        }
+#endif
         play_sound_effect(4);
         target_marker_hide();
         gGameWork.stepTimer = 0;

@@ -167,6 +167,16 @@ void action_phase_next_turn(void) {
 
 // No part chosen: a full gauge (80) shows message 0 instead of charging.
 void action_phase_charge_check(void) {
+#ifdef NAVI_MOLDS
+    // Medachange escolhido no lugar do Charge MF: troca a forma e mostra a mensagem (0xF0 entrou / 0xF1 saiu)
+    if (gBattleBots[gBattleWork.actor].medachangePending) {
+        gBattleBots[gBattleWork.actor].medachangePending = 0;
+        gBattleWork.messageId = bot_medachange_toggle(gBattleWork.actor) ? 0xF0 : 0xF1;
+        play_sound_effect(0x51);
+        gGameSubState = 0x21;
+        return;
+    }
+#endif
     if (gBattleBots[gBattleWork.actor].medaforceGauge == 0x50)
         gGameSubState++;
     else {
@@ -232,6 +242,9 @@ void action_phase_show_message(void) {
 void action_phase_end_check(void) {
     lz_decompress_dispatch(gSpriteFontTiles, (void *)(OBJ_VRAM0 + 0x7400));
     increment_medal_skill_level(gBattleWork.actor);
+#ifdef NAVI_MOLDS
+    bot_medachange_tick(gBattleWork.actor);
+#endif
     battle_action_cleanup(gBattleWork.actor);
     gGameWork.battleResult = 0;
     if (gBattleBots[0].teamState == 0) {

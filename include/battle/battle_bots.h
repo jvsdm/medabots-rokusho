@@ -13,6 +13,12 @@ void battle_pick_all_ai_targets(void);
 void process_bot_battle_turn(u32 rec);
 void battle_bot_select_medaforce(u32 rec, u32 part);
 void battle_bot_select_part(u32 rec, u32 part);
+#ifdef NAVI_MOLDS
+u32 bot_can_medachange(u32 rec);
+u32 medachange_arm_blocked(u32 rec, u32 part);
+u32 bot_medachange_toggle(u32 rec);
+void bot_medachange_tick(u32 rec);
+#endif
 void battle_bot_advance_rotation(u32 rec);
 void copy_team_slots_to_battle_bots(void);
 void init_enemy_bot_medal(u8 i);

@@ -104,6 +104,11 @@ u32 battle_message_print(u32 msg) {
     u32 done;
 
     if (gOptionSkipMessages == 0 || gGameWork.skipBotSetup == 1) {
+#ifdef NAVI_MOLDS
+        if (msg == 0xF0 || msg == 0xF1)   // Medachange (fora da tabela original)
+            done = run_message(msg == 0xF0 ? sMedachangeOnMsg : sMedachangeOffMsg);
+        else
+#endif
         done = run_message(gBattleMessages[msg]);
         if (done)
             gGameWork.endModeStep = 0;

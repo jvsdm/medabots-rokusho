@@ -344,8 +344,70 @@ void battle_ai_roll_part_order(void) {
 }
 
 static u32 battle_part_unusable(u32 rec, u32 part) {
+#ifdef NAVI_MOLDS
+    if (medachange_arm_blocked(rec, part))
+        return 1;
+#endif
     if (!part_blocked_by_effect(rec, part) && !head_out_of_uses(rec, part) && !part_is_broken(rec, part) &&
         !ai_action_unusable(rec, part))
         return 0;
     return 1;
 }
+
+#ifdef NAVI_MOLDS
+// Medachange (bots do Medarot Navi; tools/decomp_navi.py marca em gNaviMedachange quais pernas tem forma). A acao
+// fica no lugar do Charge MF da cruz de MF; na forma o bot ganha +50% de propulsao e esquiva por 3 acoes, sem os
+// bracos (a cabeca e as Medaforces continuam). Volta usando de novo, ao fim dos turnos ou se as pernas quebrarem.
+#define MEDACHANGE_TURNS 3
+
+u32 bot_can_medachange(u32 rec) {
+    u32 legs = gBattleBots[rec].parts[3].partId;
+
+    return legs < MEDAPART_COUNT && gNaviMedachange[legs] && gBattleBots[rec].parts[3].armor != 0;
+}
+
+u32 medachange_arm_blocked(u32 rec, u32 part) {
+    return gBattleBots[rec].medachangeTurns != 0 && (part == 2 || part == 3);
+}
+
+static u32 medachange_boost(u32 v) {
+    v += v >> 1;
+    return v > 0xFF ? 0xFF : v;
+}
+
+// Entra ou sai da forma; devolve 1 se entrou.
+u32 bot_medachange_toggle(u32 rec) {
+    struct BattlePart *legs = &gBattleBots[rec].parts[3];
+
+    if (gBattleBots[rec].medachangeTurns == 0) {
+        gBattleBots[rec].medachangeTurns = MEDACHANGE_TURNS;
+        gBattleBots[rec].medachangeFresh = 1;
+        legs->propulsion = medachange_boost(legs->data[5]);
+        legs->evasion = medachange_boost(legs->data[6]);
+        return 1;
+    }
+    gBattleBots[rec].medachangeTurns = 0;
+    gBattleBots[rec].medachangeFresh = 0;
+    bot_restore_leg_stats(rec);
+    bot_halve_broken_leg_stats(rec);
+    return 0;
+}
+
+// Depois de cada acao do bot: conta um turno da forma (a propria troca nao conta); pernas quebradas encerram.
+void bot_medachange_tick(u32 rec) {
+    if (gBattleBots[rec].medachangeTurns == 0)
+        return;
+    if (gBattleBots[rec].parts[3].armor == 0) {
+        gBattleBots[rec].medachangeTurns = 1;
+        gBattleBots[rec].medachangeFresh = 0;
+    }
+    if (gBattleBots[rec].medachangeFresh) {
+        gBattleBots[rec].medachangeFresh = 0;
+        return;
+    }
+    if (--gBattleBots[rec].medachangeTurns == 0) {
+        gBattleBots[rec].medachangeTurns = 1;
+        bot_medachange_toggle(rec);
+    }
+}
+#endif

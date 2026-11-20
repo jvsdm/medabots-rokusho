@@ -908,7 +908,15 @@ struct BattleBot {
     u8 lastActionSkill; // skill of the part chosenAction (1-3), 0 otherwise (battle_action_cleanup)
     u8 targetBot;       // chosen target record + 1 (0 = none; battle_load_action_target)
     u8 targetPart;      // chosen target part + 1 (0 = pick one; battle_pick_random_target_part)
+#ifdef NAVI_MOLDS
+    u8 fillerE2[0x2];      // limpos por reset_battle_bot_state junto com unusedDC..targetPart
+    u8 medachangeTurns;    // Medachange (Navi): acoes restantes na forma (0 = forma normal)
+    u8 medachangePending;  // escolheu Medachange na cruz de MF (executa no lugar do Charge MF)
+    u8 medachangeFresh;    // a acao que acabou foi a propria troca (nao conta turno)
+    u8 fillerE7[0x19];
+#else
     u8 fillerE2[0x1E];
+#endif
 };
 
 struct TeamSlot {
