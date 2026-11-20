@@ -4,15 +4,17 @@
 // Medapart ids: models 0-119 per kind (head, right arm, left arm, legs). A slot with no Medapart shows the bare
 // Tinpet, id MEDAPART_BARE_TINPET + the Tinpet's gender (120 male, 121 female); the Medabot detail screen's part
 // cycle wraps through it (find_next_available_medapart_slot).
-// Quantidade de Medabots (modelos): 120 no jogo original. -DNUM_MEDABOTS=N gera a expansao (N <= 127 por
-// enquanto: lacos da loja com contador s8). Tinpet macho/femea = N / N+1, como o motor original.
+// Quantidade de Medabots (modelos): 120 no jogo original. -DNUM_MEDABOTS=N gera a expansao (qualquer N ate ~337;
+// acima de 252 os ids sao de 16 bits). Tinpet macho/femea = N / N+1, como o motor original.
 #ifndef NUM_MEDABOTS
 #define NUM_MEDABOTS 120
 #endif
 #define MEDAPART_COUNT NUM_MEDABOTS
 #define MEDAPART_LAST (NUM_MEDABOTS - 1)
 #define MEDAPART_BARE_TINPET NUM_MEDABOTS
-#define MEDAPART_INV_STRIDE (NUM_MEDABOTS * 2)          // bytes por tipo de peca no inventario (quantidade, em uso)
+// bytes por tipo de peca no inventario (quantidade, em uso). Arredondado a 4 ids: a lista mostra 4 por pagina e a
+// ultima pagina le os 4; os ids sem bot ficam com quantidade 0 (linha "--------", como peca que nao se tem)
+#define MEDAPART_INV_STRIDE (((NUM_MEDABOTS + 3) & ~3) * 2)
 #define MEDAPART_INV_SIZE (4 * MEDAPART_INV_STRIDE)
 #define DEBUG_PART_LAST (MEDAPART_LAST > 0xFF ? 0xFF : MEDAPART_LAST) // menu de debug guarda o id em 1 byte
 #define MEDAPART_PAGE_LAST ((NUM_MEDABOTS + 3) / 4 - 1) // lista de Medaparts: 4 por pagina
