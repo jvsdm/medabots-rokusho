@@ -71,7 +71,7 @@ void new_game_init(void) {
     memzero_bytes((u8 *)gTeamSlots, 9 * sizeof(struct TeamSlot));
     memzero_bytes((u8 *)gItemInventory, 0x80);
     memzero_bytes((u8 *)&gFieldWork, 0xCC0);
-    memzero_bytes((u8 *)&gGameWork, 0x13C);
+    memzero_bytes((u8 *)&gGameWork, sizeof(gGameWork)); // 0x13C no jogo original; 0x140 com ids de 16 bits
     memzero_bytes((u8 *)gBattleBots, 6 * sizeof(struct BattleBot));
     clear_oam();
     memzero_bytes((u8 *)gSpriteEntries, 0x2000);
@@ -214,7 +214,7 @@ void field_continue_load(void) {
     memzero_bytes((u8 *)gEntityStates, 0x200);
     zero = 0;
     DmaSet(3, &zero, OAM, 0x85000100);
-    memzero_bytes((u8 *)&gGameWork, 0x13C);
+    memzero_bytes((u8 *)&gGameWork, sizeof(gGameWork)); // 0x13C no jogo original; 0x140 com ids de 16 bits
     memzero_bytes((u8 *)gBattleBots, 6 * sizeof(struct BattleBot));
     gFieldWork.script_running = 0;
     gFieldWork.cmd_busy = 0;
