@@ -17,6 +17,10 @@ void battle_bot_select_part(u32 rec, u32 part);
 u32 bot_can_medachange(u32 rec);
 u32 bot_medachange_toggle(u32 rec);
 void bot_medachange_tick(u32 rec);
+#define BOT_IN_FORM(rec) (gBattleBots[rec].medachangeTurns != 0)
+u32 medachange_pool_take(u32 rec, u32 amount);
+u32 medachange_pool_heal(u32 rec, u32 amount);
+u32 bot_shown_armor(u32 rec, u32 part);
 #define NAVI_MOD_PROX 1
 #define NAVI_MOD_REMOTE 2
 void navi_mod_add(u32 rec, u32 type, s32 value, u32 actions, u32 self);

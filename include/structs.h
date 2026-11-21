@@ -920,7 +920,11 @@ struct BattleBot {
     u8 naviModLeft[3];
     u8 naviModFresh;
     u8 naviEffectDone; // o efeito extra do Drive desta acao ja foi aplicado (action_phase_goto_end_check)
-    u8 fillerF1[0xE];
+    // HP da forma (wiki: o corpo todo recebe o dano): soma das armaduras ao transformar; as pecas ficam paradas e o
+    // dano vai para medachangePool; ao voltar, poolMax - pool e dividido por igual entre as pecas
+    u16 medachangePool;
+    u16 medachangePoolMax;
+    u8 fillerF6[0xA];
 #else
     u8 fillerE2[0x1E];
 #endif

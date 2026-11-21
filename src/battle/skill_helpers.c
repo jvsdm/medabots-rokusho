@@ -8,6 +8,10 @@
 
 void battle_calc_damage_split(u32 rec, u32 part, s32 amount) {
     s32 room = gBattleBots[rec].parts[part].data[4] - gBattleBots[rec].parts[part].armor;
+#ifdef NAVI_MOLDS
+    if (BOT_IN_FORM(rec))
+        room = gBattleBots[rec].medachangePoolMax - gBattleBots[rec].medachangePool;
+#endif
     if (room > amount) {
         gBattleWork.appliedAmount = amount;
         gBattleWork.cappedAmount = amount;
@@ -21,6 +25,13 @@ void battle_calc_damage_split(u32 rec, u32 part, s32 amount) {
 
 u32 armor_heal_step(u16 *amount, u32 rec, u32 part) {
     u8 *n = (u8 *)amount;
+#ifdef NAVI_MOLDS
+    if (BOT_IN_FORM(rec)) {
+        if (medachange_pool_heal(rec, 1) && --*n != 0)
+            return 0;
+        return 1;
+    }
+#endif
     if (gBattleBots[rec].parts[part].armor != gBattleBots[rec].parts[part].data[4]) {
         gBattleBots[rec].parts[part].armor++;
         if (--*n != 0)

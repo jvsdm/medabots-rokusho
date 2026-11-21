@@ -6,6 +6,13 @@
 #include "constants/skill_sprites.h"
 #include "constants/sprites.h"
 
+// Painel de armadura: na forma da Medachange cada peca mostra a sua fatia do HP somado
+#ifdef NAVI_MOLDS
+#define SHOWN_ARMOR(rec, k) bot_shown_armor(rec, k)
+#else
+#define SHOWN_ARMOR(rec, k) gBattleBots[rec].parts[k].armor
+#endif
+
 static void armor_bar_draw(u32 x, u32 y, u32 w, u32 max, u32 cur);
 
 void armor_panel_draw_icons(u32 side) {
@@ -29,10 +36,10 @@ void armor_panel_draw_bars(u32 side, u32 rec) {
     u32 x = 5;
     if (side == 0)
         x = 0x13;
-    armor_bar_draw(x, 1, 0x40, gBattleBots[rec].parts[0].data[4], gBattleBots[rec].parts[0].armor);
-    armor_bar_draw(x, 4, 0x40, gBattleBots[rec].parts[1].data[4], gBattleBots[rec].parts[1].armor);
-    armor_bar_draw(x, 7, 0x40, gBattleBots[rec].parts[2].data[4], gBattleBots[rec].parts[2].armor);
-    armor_bar_draw(x, 10, 0x40, gBattleBots[rec].parts[3].data[4], gBattleBots[rec].parts[3].armor);
+    armor_bar_draw(x, 1, 0x40, gBattleBots[rec].parts[0].data[4], SHOWN_ARMOR(rec, 0));
+    armor_bar_draw(x, 4, 0x40, gBattleBots[rec].parts[1].data[4], SHOWN_ARMOR(rec, 1));
+    armor_bar_draw(x, 7, 0x40, gBattleBots[rec].parts[2].data[4], SHOWN_ARMOR(rec, 2));
+    armor_bar_draw(x, 10, 0x40, gBattleBots[rec].parts[3].data[4], SHOWN_ARMOR(rec, 3));
 }
 
 static void armor_bar_draw(u32 x, u32 y, u32 w, u32 max, u32 cur) {
@@ -67,32 +74,32 @@ void armor_panel_draw_numbers(u32 side, u32 rec) {
     if (side == 0)
         x = 0x14;
     y = 2;
-    if (gBattleBots[rec].parts[0].armor != 0) {
-        draw_number_bgcnt(gBattleBots[rec].parts[0].armor, x, y, 3, REG_BG1CNT, 0xA330);
+    if (SHOWN_ARMOR(rec, 0) != 0) {
+        draw_number_bgcnt(SHOWN_ARMOR(rec, 0), x, y, 3, REG_BG1CNT, 0xA330);
         draw_number_bgcnt(gBattleBots[rec].parts[0].data[4], x + 4, y, 3, REG_BG1CNT, 0xA330);
     } else {
-        draw_number_bgcnt(gBattleBots[rec].parts[0].armor, x, y, 3, REG_BG1CNT, 0x8330);
+        draw_number_bgcnt(SHOWN_ARMOR(rec, 0), x, y, 3, REG_BG1CNT, 0x8330);
         draw_number_bgcnt(gBattleBots[rec].parts[0].data[4], x + 4, y, 3, REG_BG1CNT, 0x8330);
     }
-    if (gBattleBots[rec].parts[1].armor != 0) {
-        draw_number_bgcnt(gBattleBots[rec].parts[1].armor, x, y + 3, 3, REG_BG1CNT, 0xA330);
+    if (SHOWN_ARMOR(rec, 1) != 0) {
+        draw_number_bgcnt(SHOWN_ARMOR(rec, 1), x, y + 3, 3, REG_BG1CNT, 0xA330);
         draw_number_bgcnt(gBattleBots[rec].parts[1].data[4], x + 4, y + 3, 3, REG_BG1CNT, 0xA330);
     } else {
-        draw_number_bgcnt(gBattleBots[rec].parts[1].armor, x, y + 3, 3, REG_BG1CNT, 0x8330);
+        draw_number_bgcnt(SHOWN_ARMOR(rec, 1), x, y + 3, 3, REG_BG1CNT, 0x8330);
         draw_number_bgcnt(gBattleBots[rec].parts[1].data[4], x + 4, y + 3, 3, REG_BG1CNT, 0x8330);
     }
-    if (gBattleBots[rec].parts[2].armor != 0) {
-        draw_number_bgcnt(gBattleBots[rec].parts[2].armor, x, y + 6, 3, REG_BG1CNT, 0xA330);
+    if (SHOWN_ARMOR(rec, 2) != 0) {
+        draw_number_bgcnt(SHOWN_ARMOR(rec, 2), x, y + 6, 3, REG_BG1CNT, 0xA330);
         draw_number_bgcnt(gBattleBots[rec].parts[2].data[4], x + 4, y + 6, 3, REG_BG1CNT, 0xA330);
     } else {
-        draw_number_bgcnt(gBattleBots[rec].parts[2].armor, x, y + 6, 3, REG_BG1CNT, 0x8330);
+        draw_number_bgcnt(SHOWN_ARMOR(rec, 2), x, y + 6, 3, REG_BG1CNT, 0x8330);
         draw_number_bgcnt(gBattleBots[rec].parts[2].data[4], x + 4, y + 6, 3, REG_BG1CNT, 0x8330);
     }
-    if (gBattleBots[rec].parts[3].armor != 0) {
-        draw_number_bgcnt(gBattleBots[rec].parts[3].armor, x, y + 9, 3, REG_BG1CNT, 0xA330);
+    if (SHOWN_ARMOR(rec, 3) != 0) {
+        draw_number_bgcnt(SHOWN_ARMOR(rec, 3), x, y + 9, 3, REG_BG1CNT, 0xA330);
         draw_number_bgcnt(gBattleBots[rec].parts[3].data[4], x + 4, y + 9, 3, REG_BG1CNT, 0xA330);
     } else {
-        draw_number_bgcnt(gBattleBots[rec].parts[3].armor, x, y + 9, 3, REG_BG1CNT, 0x8330);
+        draw_number_bgcnt(SHOWN_ARMOR(rec, 3), x, y + 9, 3, REG_BG1CNT, 0x8330);
         draw_number_bgcnt(gBattleBots[rec].parts[3].data[4], x + 4, y + 9, 3, REG_BG1CNT, 0x8330);
     }
 }
@@ -294,6 +301,14 @@ done:
 }
 
 void battle_set_damage_break_part(u32 rec, u32 part) {
+#ifdef NAVI_MOLDS
+    if (BOT_IN_FORM(rec)) { // Destroy e parcial: nao pega a forma (wiki)
+        gBattleWork.appliedAmount = 0;
+        gBattleWork.cappedAmount = 0;
+        gBattleWork.partBroken = 0;
+        return;
+    }
+#endif
     gBattleWork.appliedAmount = gBattleBots[rec].parts[part].armor;
     gBattleWork.cappedAmount = gBattleBots[rec].parts[part].armor;
     gBattleWork.partBroken = 1;
@@ -301,6 +316,15 @@ void battle_set_damage_break_part(u32 rec, u32 part) {
 
 u32 armor_drain_step(u16 *amount, u32 rec, u32 part) {
     u8 *n = (u8 *)amount;
+#ifdef NAVI_MOLDS
+    if (BOT_IN_FORM(rec)) {
+        if (*n == 0)
+            return 1;
+        (*n)--;
+        medachange_pool_take(rec, 1);
+        return 0;
+    }
+#endif
     if (gBattleBots[rec].parts[part].armor != 0 && *n != 0) {
         (*n)--;
         gBattleBots[rec].parts[part].armor--;

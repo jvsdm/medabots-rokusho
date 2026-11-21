@@ -179,6 +179,9 @@ void action_phase_next_turn(void) {
 void action_phase_charge_check(void) {
 #ifdef NAVI_MOLDS
     // Medachange escolhido no lugar do Charge MF: troca a forma e mostra a mensagem (0xF0 entrou / 0xF1 saiu)
+    if (gBattleBots[gBattleWork.actor].medachangePending &&
+        !BOT_IN_FORM(gBattleWork.actor) && !bot_can_medachange(gBattleWork.actor))
+        gBattleBots[gBattleWork.actor].medachangePending = 0; // uma peca quebrou antes de agir: Charge MF normal
     if (gBattleBots[gBattleWork.actor].medachangePending) {
         gBattleBots[gBattleWork.actor].medachangePending = 0;
         gBattleWork.messageId = bot_medachange_toggle(gBattleWork.actor) ? 0xF0 : 0xF1;

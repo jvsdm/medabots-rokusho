@@ -410,6 +410,11 @@ void medaforce_side_bolt_apply_damage(void) {
     for (i = 0; i <= 2; i++) {
         if (gBattleBots[gBattleWork.targetSideFirst + i].teamState &&
             gBattleBots[gBattleWork.targetSideFirst + i].parts[0].armor) {
+#ifdef NAVI_MOLDS
+            if (BOT_IN_FORM(gBattleWork.targetSideFirst + i))
+                medachange_pool_take(gBattleWork.targetSideFirst + i, gBattleWork.partDamage[i]);
+            else
+#endif
             gBattleBots[gBattleWork.targetSideFirst + i].parts[gBattleWork.partBreaks[i] & 0x7F].armor -=
                 gBattleWork.partDamage[i];
             bot_halve_broken_leg_stats(gBattleWork.targetSideFirst + i);
@@ -1567,6 +1572,11 @@ void medaforce_total_recovery_apply_heal(void) {
                 goto next;
             gBattleWork.damagePart = part - 1;
             battle_calc_damage_split(gBattleWork.targetSideFirst + i, gBattleWork.damagePart, gBattleWork.amount);
+#ifdef NAVI_MOLDS
+            if (BOT_IN_FORM(gBattleWork.targetSideFirst + i))
+                medachange_pool_heal(gBattleWork.targetSideFirst + i, gBattleWork.appliedAmount);
+            else
+#endif
             gBattleBots[gBattleWork.targetSideFirst + i].parts[gBattleWork.damagePart].armor +=
                 gBattleWork.appliedAmount;
             gBattleWork.partDamage[i] += gBattleWork.appliedAmount;
@@ -1705,6 +1715,11 @@ void medaforce_full_body_repair_apply_repair(void) {
                 goto next;
             gBattleWork.damagePart = broken_part - 1;
             battle_set_damage_display(gBattleWork.targetSideFirst + i, gBattleWork.damagePart, gBattleWork.amount);
+#ifdef NAVI_MOLDS
+            if (BOT_IN_FORM(gBattleWork.targetSideFirst + i))
+                medachange_pool_heal(gBattleWork.targetSideFirst + i, gBattleWork.appliedAmount);
+            else
+#endif
             gBattleBots[gBattleWork.targetSideFirst + i].parts[gBattleWork.damagePart].armor +=
                 gBattleWork.appliedAmount;
             gBattleWork.partDamage[i] += gBattleWork.appliedAmount;
@@ -3712,6 +3727,11 @@ void medaforce_destroyer_apply_damage(void) {
         battle_set_damage_vs_armor(gBattleWork.targetSideFirst + i, gBattleWork.partBreaks[i], 0xC8);
         gBattleWork.partBreaks[i] |= gBattleWork.partBroken << 7;
         gBattleWork.partDamage[i] = gBattleWork.appliedAmount;
+#ifdef NAVI_MOLDS
+        if (BOT_IN_FORM(gBattleWork.targetSideFirst + i))
+            medachange_pool_take(gBattleWork.targetSideFirst + i, gBattleWork.partDamage[i]);
+        else
+#endif
         gBattleBots[gBattleWork.targetSideFirst + i].parts[gBattleWork.partBreaks[i] & 0x7F].armor -=
             gBattleWork.partDamage[i];
         bot_halve_broken_leg_stats(gBattleWork.targetSideFirst + i);
@@ -4003,6 +4023,11 @@ void medaforce_crazy_apply_damage(void) {
                                    gBattleWork.partDamage[i]);
         gBattleWork.partBreaks[i] |= gBattleWork.partBroken << 7;
         gBattleWork.partDamage[i] = gBattleWork.appliedAmount;
+#ifdef NAVI_MOLDS
+        if (BOT_IN_FORM(gBattleWork.targetSideFirst + i))
+            medachange_pool_take(gBattleWork.targetSideFirst + i, gBattleWork.partDamage[i]);
+        else
+#endif
         gBattleBots[gBattleWork.targetSideFirst + i].parts[gBattleWork.partBreaks[i] & 0x7F].armor -=
             gBattleWork.partDamage[i];
         bot_halve_broken_leg_stats(gBattleWork.targetSideFirst + i);
@@ -4430,6 +4455,11 @@ void medaforce_leg_crash_apply_damage(void) {
             battle_set_damage_vs_armor(gBattleWork.targetSideFirst + i, 3, gBattleWork.partDamage[i]);
             gBattleWork.partBreaks[i] |= gBattleWork.partBroken << 7;
             gBattleWork.partDamage[i] = gBattleWork.appliedAmount;
+#ifdef NAVI_MOLDS
+            if (BOT_IN_FORM(gBattleWork.targetSideFirst + i))
+                medachange_pool_take(gBattleWork.targetSideFirst + i, gBattleWork.partDamage[i]);
+            else
+#endif
             gBattleBots[gBattleWork.targetSideFirst + i].parts[gBattleWork.partBreaks[i] & 0x7F].armor -=
                 gBattleWork.partDamage[i];
             bot_halve_broken_leg_stats(gBattleWork.targetSideFirst + i);

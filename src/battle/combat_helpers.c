@@ -19,6 +19,10 @@ u32 bot_has_break_form_part(u32 rec) {
 
 void battle_set_damage_vs_armor(u32 rec, u32 part, s32 amount) {
     s32 armor = gBattleBots[rec].parts[part].armor;
+#ifdef NAVI_MOLDS
+    if (BOT_IN_FORM(rec)) // forma da Medachange: o golpe vai para o HP somado
+        armor = gBattleBots[rec].medachangePool;
+#endif
     if (armor > amount) {
         gBattleWork.appliedAmount = amount;
         gBattleWork.cappedAmount = amount;
@@ -81,6 +85,12 @@ void update_target_cursor_position(u32 rec) {
 }
 
 void reduce_bot_part_stat(u32 rec, u32 part, s32 amount) {
+#ifdef NAVI_MOLDS
+    if (BOT_IN_FORM(rec)) {
+        medachange_pool_take(rec, amount);
+        return;
+    }
+#endif
     if (gBattleBots[rec].parts[part].armor < amount)
         gBattleBots[rec].parts[part].armor = 0;
     else
@@ -110,6 +120,12 @@ void bot_restore_leg_stats(u32 rec) {
 
 void add_bot_to_defeated_list(u32 rec) {
     u32 i;
+#ifdef NAVI_MOLDS
+    // o HP da forma zerado ja poe o bot na fila (medachange_pool_take); nao repete
+    for (i = 0; i <= 2; i++)
+        if (gBattleWork.defeatedQueue[i] == rec + 1)
+            return;
+#endif
     if (gBattleBots[rec].parts[0].armor == 0) {
         for (i = 0; i <= 2; i++) {
             if (gBattleWork.defeatedQueue[i] == 0) {

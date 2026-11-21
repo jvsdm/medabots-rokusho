@@ -184,6 +184,17 @@ static u32 subtract_part_armor_keep_one(u32 rec, u32 part, s32 amount) {
     u32 spare = cur - 1;
     u32 ret;
 
+#ifdef NAVI_MOLDS
+    if (BOT_IN_FORM(rec)) { // na forma tira do HP somado, deixando 1
+        spare = gBattleBots[rec].medachangePool - 1;
+        if ((s32)(spare - amount) >= 0) {
+            medachange_pool_take(rec, amount);
+            return amount;
+        }
+        medachange_pool_take(rec, spare);
+        return ((amount - spare) << 8) + spare;
+    }
+#endif
     if ((s32)(spare - amount) >= 0) {
         gBattleBots[rec].parts[part].armor = cur - amount;
         ret = amount;

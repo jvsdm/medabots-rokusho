@@ -353,13 +353,109 @@ static u32 battle_part_unusable(u32 rec, u32 part) {
 #ifdef NAVI_MOLDS
 // Medachange (bots do Medarot Navi; tools/decomp_navi.py marca em gNaviMedachange quais pernas tem forma). A acao
 // fica no lugar do Charge MF da cruz de MF (o da cruz de pecas continua); na forma o bot ganha +50% de propulsao e
-// esquiva por 3 acoes, com todas as pecas e Medaforces. Volta usando de novo, ao fim dos turnos ou se as pernas quebrarem.
+// esquiva por 3 acoes, com todas as pecas e Medaforces. So com as 4 pecas do mesmo set e nenhuma quebrada; na forma
+// o HP e a soma das pecas (medachangePool) e Destroy nao funciona. Volta usando de novo, ao fim dos turnos ou com o HP
+// da forma zerado; ao voltar o dano e dividido por igual entre as pecas.
 #define MEDACHANGE_TURNS 3
 
-u32 bot_can_medachange(u32 rec) {
-    u32 legs = gBattleBots[rec].parts[3].partId;
+static void bot_drives_set(u32 rec, u32 on);
 
-    return legs < MEDAPART_COUNT && gNaviMedachange[legs] && gBattleBots[rec].parts[3].armor != 0;
+// Wiki (Medachange): as 4 pecas do mesmo set e nenhuma quebrada.
+u32 bot_can_medachange(u32 rec) {
+    struct BattleBot *b = &gBattleBots[rec];
+    u32 legs = b->parts[3].partId;
+    u32 k;
+
+    if (legs >= MEDAPART_COUNT || !gNaviMedachange[legs])
+        return 0;
+    for (k = 0; k < 4; k++)
+        if (b->parts[k].partId != legs || b->parts[k].armor == 0)
+            return 0;
+    return 1;
+}
+
+// Dano da forma dividido por igual entre as pecas; a sobra da divisao vai primeiro para pernas, braco esquerdo,
+// braco direito e por ultimo a cabeca; o que uma peca nao aguenta passa para as outras (o total sempre fecha). Volta
+// com HP sobrando: a cabeca fica com pelo menos 1 (a queda so roda no script da acao; quem zera o HP da forma cai ali).
+static void medachange_settle(u32 rec) {
+    static const u8 order[4] = {3, 2, 1, 0};
+    struct BattleBot *b = &gBattleBots[rec];
+    s32 left = b->medachangePoolMax - b->medachangePool;
+    u32 keep = b->medachangePool != 0;
+    u32 i, alive, share, extra, take, room;
+
+    b->medachangePool = 0;
+    b->medachangePoolMax = 0;
+    while (left > 0) {
+        alive = 0;
+        for (i = 0; i < 4; i++)
+            if (b->parts[i].armor > (i == 0 ? keep : 0))
+                alive++;
+        if (alive == 0)
+            break;
+        share = left / alive;
+        extra = left % alive;
+        for (i = 0; i < 4; i++) {
+            struct BattlePart *p = &b->parts[order[i]];
+
+            room = p->armor - (order[i] == 0 ? keep : 0);
+            if (p->armor == 0 || room == 0)
+                continue;
+            take = share;
+            if (extra) {
+                take++;
+                extra--;
+            }
+            if (take > room)
+                take = room;
+            p->armor -= take;
+            left -= take;
+        }
+    }
+}
+
+static void medachange_exit(u32 rec) {
+    gBattleBots[rec].medachangeTurns = 0;
+    gBattleBots[rec].medachangeFresh = 0;
+    medachange_settle(rec);
+    bot_drives_set(rec, 0);
+    bot_restore_leg_stats(rec);
+    bot_halve_broken_leg_stats(rec);
+}
+
+// Dano no HP da forma; devolve quanto entrou. Zerou: o dano todo cai nas pecas (todas a 0) e a forma acaba.
+u32 medachange_pool_take(u32 rec, u32 amount) {
+    struct BattleBot *b = &gBattleBots[rec];
+
+    if (amount > b->medachangePool)
+        amount = b->medachangePool;
+    b->medachangePool -= amount;
+    if (b->medachangePool == 0) {
+        medachange_exit(rec);
+        add_bot_to_defeated_list(rec);
+    }
+    return amount;
+}
+
+// Cura no HP da forma (ate o total da entrada); devolve quanto entrou.
+u32 medachange_pool_heal(u32 rec, u32 amount) {
+    struct BattleBot *b = &gBattleBots[rec];
+    u32 room = b->medachangePoolMax - b->medachangePool;
+
+    if (amount > room)
+        amount = room;
+    b->medachangePool += amount;
+    return amount;
+}
+
+// Armadura mostrada no painel: na forma, a fatia da peca no HP da forma (as 4 barras descem juntas).
+u32 bot_shown_armor(u32 rec, u32 part) {
+    struct BattleBot *b = &gBattleBots[rec];
+    u32 a = b->parts[part].armor;
+
+    if (b->medachangeTurns == 0 || b->medachangePoolMax == 0)
+        return a;
+    return (a * b->medachangePool + b->medachangePoolMax - 1) / b->medachangePoolMax;
 }
 
 static u32 medachange_boost(u32 v) {
@@ -402,6 +498,12 @@ u32 bot_medachange_toggle(u32 rec) {
     struct BattlePart *legs = &gBattleBots[rec].parts[3];
 
     if (gBattleBots[rec].medachangeTurns == 0) {
+        u32 k, sum = 0;
+
+        for (k = 0; k < 4; k++)
+            sum += gBattleBots[rec].parts[k].armor;
+        gBattleBots[rec].medachangePool = sum;
+        gBattleBots[rec].medachangePoolMax = sum;
         gBattleBots[rec].medachangeTurns = MEDACHANGE_TURNS;
         gBattleBots[rec].medachangeFresh = 1;
         legs->propulsion = medachange_boost(legs->data[5]);
@@ -409,11 +511,7 @@ u32 bot_medachange_toggle(u32 rec) {
         bot_drives_set(rec, 1);
         return 1;
     }
-    gBattleBots[rec].medachangeTurns = 0;
-    gBattleBots[rec].medachangeFresh = 0;
-    bot_drives_set(rec, 0);
-    bot_restore_leg_stats(rec);
-    bot_halve_broken_leg_stats(rec);
+    medachange_exit(rec);
     return 0;
 }
 
@@ -500,14 +598,11 @@ u32 navi_drive_effect_apply(void) {
     return 0;
 }
 
-// Depois de cada acao do bot: conta um turno da forma (a propria troca nao conta); pernas quebradas encerram.
+// Depois de cada acao do bot: conta um turno da forma (a propria troca nao conta). HP da forma zerado ja encerrou
+// (medachange_pool_take).
 void bot_medachange_tick(u32 rec) {
     if (gBattleBots[rec].medachangeTurns == 0)
         return;
-    if (gBattleBots[rec].parts[3].armor == 0) {
-        gBattleBots[rec].medachangeTurns = 1;
-        gBattleBots[rec].medachangeFresh = 0;
-    }
     if (gBattleBots[rec].medachangeFresh) {
         gBattleBots[rec].medachangeFresh = 0;
         return;
