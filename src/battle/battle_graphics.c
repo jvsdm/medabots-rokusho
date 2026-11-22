@@ -104,10 +104,13 @@ u32 battle_message_print(u32 msg) {
     u32 done;
 
     if (gOptionSkipMessages == 0 || gGameWork.skipBotSetup == 1) {
-#ifdef NAVI_MOLDS
+#if EXP_MEDACHANGE
         if (msg == 0xF0 || msg == 0xF1)   // Medachange (fora da tabela original)
             done = run_message(msg == 0xF0 ? sMedachangeOnMsg : sMedachangeOffMsg);
-        else if (msg >= 0xF2 && msg <= 0xF4)   // efeitos dos Drives do Navi
+        else
+#endif
+#if EXP_NAVI_EFFECTS
+        if (msg >= 0xF2 && msg <= 0xF4)   // efeitos dos Drives do Navi
             done = run_message(msg == 0xF2 ? sNaviProxDownMsg : msg == 0xF3 ? sNaviRemoteDownMsg : sNaviProxUpMsg);
         else
 #endif

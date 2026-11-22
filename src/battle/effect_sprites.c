@@ -7,7 +7,7 @@
 #include "constants/sprites.h"
 
 // Painel de armadura: na forma da Medachange cada peca mostra a sua fatia do HP somado
-#ifdef NAVI_MOLDS
+#if EXP_MEDACHANGE
 #define SHOWN_ARMOR(rec, k) bot_shown_armor(rec, k)
 #else
 #define SHOWN_ARMOR(rec, k) gBattleBots[rec].parts[k].armor
@@ -301,7 +301,7 @@ done:
 }
 
 void battle_set_damage_break_part(u32 rec, u32 part) {
-#ifdef NAVI_MOLDS
+#if EXP_MEDACHANGE
     if (BOT_IN_FORM(rec)) { // Destroy e parcial: nao pega a forma (wiki)
         gBattleWork.appliedAmount = 0;
         gBattleWork.cappedAmount = 0;
@@ -316,7 +316,7 @@ void battle_set_damage_break_part(u32 rec, u32 part) {
 
 u32 armor_drain_step(u16 *amount, u32 rec, u32 part) {
     u8 *n = (u8 *)amount;
-#ifdef NAVI_MOLDS
+#if EXP_MEDACHANGE
     if (BOT_IN_FORM(rec)) {
         if (*n == 0)
             return 1;

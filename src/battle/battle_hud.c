@@ -27,7 +27,7 @@ void draw_battle_bot_portraits(void) {
 }
 
 void get_bot_part_effective_values(u32 bot, medapart_id_t *out) {
-#ifdef NAVI_MOLDS
+#if EXP_MEDACHANGE
     // Medachange: na forma o bot e desenhado como a forma do Navi (pernas) com cabeca e bracos vazios
     if (gBattleBots[bot].medachangeTurns && gBattleBots[bot].parts[3].partId < MEDAPART_COUNT &&
         gNaviMedachange[gBattleBots[bot].parts[3].partId]) {

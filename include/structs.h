@@ -908,7 +908,7 @@ struct BattleBot {
     u8 lastActionSkill; // skill of the part chosenAction (1-3), 0 otherwise (battle_action_cleanup)
     u8 targetBot;       // chosen target record + 1 (0 = none; battle_load_action_target)
     u8 targetPart;      // chosen target part + 1 (0 = pick one; battle_pick_random_target_part)
-#ifdef NAVI_MOLDS
+#if EXP_MEDACHANGE // campos da Medachange e dos modificadores do Navi (EXP_NAVI_EFFECTS depende dela)
     u8 fillerE2[0x2];      // limpos por reset_battle_bot_state junto com unusedDC..targetPart
     u8 medachangeTurns;    // Medachange (Navi): acoes restantes na forma (0 = forma normal)
     u8 medachangePending;  // escolheu Medachange na cruz de MF (executa no lugar do Charge MF)
@@ -1320,7 +1320,7 @@ struct SpriteTileRef {
     u32 frame : 8;
     u32 affine : 1; // draw with an affine matrix
     u32 alt : 1;    // frame + 1 on the alternate side; skipped by the tile copy loops
-#ifdef NAVI_MOLDS
+#if EXP_NAVI_SPRITES
     u32 navi : 1;     // peca do Medarot Navi: o molde vem de gNaviSpriteNodeDescs (tools/decomp_navi.py)
     u32 unused17 : 7;
     u32 lift : 8;     // 1a entrada das pernas do Navi: px (s8) que o bot sobe ate a linha do chao do Medabots

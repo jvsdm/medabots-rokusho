@@ -31,7 +31,7 @@ void battle_run_action_script(void) {
 
 // Opcode 0x01: ends the action script (battle state 8, sub-state 0x40).
 void script_op_end_action(void) {
-#ifdef NAVI_MOLDS
+#if EXP_NAVI_EFFECTS
     // efeito extra do Drive usado (Shock/Vacuum/Booster). Sem mensagem: logo depois do close-up a janela de texto da
     // luta ainda nao tem os graficos (a mensagem ficava vazia e travava no 0x21); aviso na tela fica para depois.
     navi_drive_effect_apply();

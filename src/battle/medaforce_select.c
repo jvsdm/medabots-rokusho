@@ -131,7 +131,7 @@ void mf_menu_draw_medaforce_name(void) {
     disable_sprites(0x14, 16);
     switch (gBattleWork.partCursor) {
     case 0:
-#ifdef NAVI_MOLDS
+#if EXP_MEDACHANGE
         // bot com forma de Medachange: a acao fica no lugar do Charge MF
         if (gBattleBots[gBattleWork.commandBot].medachangeTurns) {
             copy_bytes_short(sMedachangeBackLabel, gGameWork.textBuf, 14);

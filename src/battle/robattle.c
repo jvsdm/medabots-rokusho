@@ -212,7 +212,7 @@ void robattle_command_commit(void) {
     update_all_battle_status_sprites();
     bot_pointer_line_animate(gBattleWork.commandBot);
     update_battle_sprite_orbiting_positions(BOT_SPRITE_HEAD(gBattleWork.commandBot), gBattleWork.commandBot, 0);
-#ifdef NAVI_MOLDS
+#if EXP_MEDACHANGE
     gBattleBots[gBattleWork.commandBot].medachangePending = 0;
 #endif
     switch (gBattleWork.ringSlot) {
@@ -224,7 +224,7 @@ void robattle_command_commit(void) {
             battle_bot_select_medaforce(gBattleWork.commandBot, gBattleWork.partCursor - 1);
         else {
             battle_bot_select_part(gBattleWork.commandBot, 0);
-#ifdef NAVI_MOLDS
+#if EXP_MEDACHANGE
             // Charge MF de um bot com forma (ou ja transformado) = Medachange
             if (gBattleBots[gBattleWork.commandBot].medachangeTurns ||
                 bot_can_medachange(gBattleWork.commandBot))
@@ -271,7 +271,7 @@ void robattle_parts_menu_open(void) {
     CpuFastSet(gActionFlashPalette, (void *)0x050002C0, 8);
     clear_battle_sprite_slot(0, 6);
     clear_battle_sprite_slot(0x1E, 0xB);
-#ifdef NAVI_MOLDS
+#if EXP_MEDACHANGE
     medachange_cross_icons(gBattleWork.commandBot, 0); // A/B/C na forma
 #endif
     parts_menu_load_frame();
@@ -369,7 +369,7 @@ void robattle_mf_menu_open(void) {
     CpuFastSet(gMfMenuObjPalette, (void *)0x05000340, 8);
     clear_battle_sprite_slot(0, 6);
     clear_battle_sprite_slot(0x1E, 0xB);
-#ifdef NAVI_MOLDS
+#if EXP_MEDACHANGE
     medachange_cross_icons(gBattleWork.commandBot, 1); // "C" da Medachange embaixo
 #endif
     mf_menu_load_frame();

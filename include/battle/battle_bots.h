@@ -13,7 +13,7 @@ void battle_pick_all_ai_targets(void);
 void process_bot_battle_turn(u32 rec);
 void battle_bot_select_medaforce(u32 rec, u32 part);
 void battle_bot_select_part(u32 rec, u32 part);
-#ifdef NAVI_MOLDS
+#if EXP_MEDACHANGE
 u32 bot_can_medachange(u32 rec);
 u32 bot_medachange_toggle(u32 rec);
 void bot_medachange_tick(u32 rec);
@@ -22,6 +22,8 @@ void medachange_cross_icons(u32 rec, u32 mf);
 u32 medachange_pool_take(u32 rec, u32 amount);
 u32 medachange_pool_heal(u32 rec, u32 amount);
 u32 bot_shown_armor(u32 rec, u32 part);
+#endif
+#if EXP_NAVI_EFFECTS
 #define NAVI_MOD_PROX 1
 #define NAVI_MOD_REMOTE 2
 void navi_mod_add(u32 rec, u32 type, s32 value, u32 actions, u32 self);

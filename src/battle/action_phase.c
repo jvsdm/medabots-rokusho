@@ -150,7 +150,7 @@ void action_phase_resolve_command(void) {
 }
 
 void action_phase_goto_end_check(void) {
-#ifdef NAVI_MOLDS
+#if EXP_NAVI_EFFECTS
     // efeito extra do Drive usado (Shock/Vacuum/Booster): aplica uma vez e mostra a mensagem; o 0x21 volta para ca
     u32 msg = navi_drive_effect_apply();
 
@@ -177,7 +177,7 @@ void action_phase_next_turn(void) {
 
 // No part chosen: a full gauge (80) shows message 0 instead of charging.
 void action_phase_charge_check(void) {
-#ifdef NAVI_MOLDS
+#if EXP_MEDACHANGE
     // Medachange escolhido no lugar do Charge MF: troca a forma e mostra a mensagem (0xF0 entrou / 0xF1 saiu)
     if (gBattleBots[gBattleWork.actor].medachangePending &&
         !BOT_IN_FORM(gBattleWork.actor) && !bot_can_medachange(gBattleWork.actor))
@@ -255,8 +255,10 @@ void action_phase_show_message(void) {
 void action_phase_end_check(void) {
     lz_decompress_dispatch(gSpriteFontTiles, (void *)(OBJ_VRAM0 + 0x7400));
     increment_medal_skill_level(gBattleWork.actor);
-#ifdef NAVI_MOLDS
+#if EXP_MEDACHANGE
     bot_medachange_tick(gBattleWork.actor);
+#endif
+#if EXP_NAVI_EFFECTS
     navi_mod_tick(gBattleWork.actor);
     gBattleBots[gBattleWork.actor].naviEffectDone = 0;
 #endif

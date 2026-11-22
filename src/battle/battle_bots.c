@@ -350,7 +350,7 @@ static u32 battle_part_unusable(u32 rec, u32 part) {
     return 1;
 }
 
-#ifdef NAVI_MOLDS
+#if EXP_MEDACHANGE
 // Medachange (bots do Medarot Navi; tools/decomp_navi.py marca em gNaviMedachange quais pernas tem forma). A acao
 // fica no lugar do Charge MF da cruz de MF (o da cruz de pecas continua); na forma as pernas viram as da forma do Navi
 // (tipo e stats, gNaviFormLegs) por 3 acoes, com todas as pecas e Medaforces. So com as 4 pecas do mesmo set e
@@ -524,6 +524,9 @@ u32 bot_medachange_toggle(u32 rec) {
     return 0;
 }
 
+#endif // EXP_MEDACHANGE
+
+#if EXP_NAVI_EFFECTS
 // ---- Modificadores do Navi (pc/research/NAVI_ACOES_PLANO.md, "Aproximacoes") ----
 // Mesmo tipo renova (nao acumula); sem vaga, troca o slot 0. self = posto pelo proprio bot nesta acao: a primeira
 // contagem (no fim desta acao) nao gasta, entao "1 acao" vale na proxima acao dele.
@@ -610,6 +613,9 @@ u32 navi_drive_effect_apply(void) {
 // Icones da cruz de comando (sprites do usuario, tools/medachange_icons.py): transformado, A/B/C no lugar de H/R/L
 // (Drives A/B/C); Medachange disponivel ou ativa, "C" no icone de baixo da cruz de MF. Os tiles ficam nos mesmos
 // lugares do bloco gBattleUiSpriteTiles (OBJ tile 0x100 +); fora disso volta o original.
+#endif // EXP_NAVI_EFFECTS
+
+#if EXP_MEDACHANGE
 #include "medachange_icons.inc"
 #define UI_OBJ_TILE(t) ((void *)(OBJ_VRAM0 + (t) * 32))
 

@@ -720,7 +720,7 @@ u32 find_most_damaged_part(u32 rec) {
     u32 zero = 0;
     u32 i;
 
-#ifdef NAVI_MOLDS
+#if EXP_MEDACHANGE
     if (BOT_IN_FORM(rec)) // forma: um corpo so (a cura entra no HP da forma)
         return gBattleBots[rec].medachangePool < gBattleBots[rec].medachangePoolMax ? 1 : 0;
 #endif

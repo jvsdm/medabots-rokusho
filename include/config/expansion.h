@@ -1,0 +1,32 @@
+#ifndef GUARD_CONFIG_EXPANSION_H
+#define GUARD_CONFIG_EXPANSION_H
+
+// Expansion features (pc/research/EXPANSAO_MODULAR.md). All off = the original game (make compare). The tree
+// generator (tools/decomp_expand.py) turns them on with -D<NAME>=1; each one also compiles on its own, except where
+// a dependency is checked below.
+
+// Medarot Navi sprite molds: Navi parts drawn with their own geometry and art (gNaviSpriteNodeDescs, 64 molds).
+// Needed by any bot imported from Medarot Navi.
+#ifndef EXP_NAVI_SPRITES
+#define EXP_NAVI_SPRITES 0
+#endif
+
+// Medachange: bots whose legs have a form transform in place of the MF cross's Charge MF (summed HP, the form's legs,
+// Drives A/B/C on head/arms, A/B/C cross icons). Data: gNaviMedachange, gNaviFormLegs, gNaviDrives.
+#ifndef EXP_MEDACHANGE
+#define EXP_MEDACHANGE 0
+#endif
+
+// Extra effects of Navi Drives (Shock, Vacuum, Booster, Scope) and the temporary proximity/remoteness modifiers.
+#ifndef EXP_NAVI_EFFECTS
+#define EXP_NAVI_EFFECTS 0
+#endif
+
+#if EXP_NAVI_EFFECTS && !EXP_MEDACHANGE
+#error "EXP_NAVI_EFFECTS needs EXP_MEDACHANGE (Drives only exist in the Medachange form)"
+#endif
+#if EXP_MEDACHANGE && !EXP_NAVI_SPRITES
+#error "EXP_MEDACHANGE needs EXP_NAVI_SPRITES (the forms are drawn with Navi molds)"
+#endif
+
+#endif // GUARD_CONFIG_EXPANSION_H
