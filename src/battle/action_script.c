@@ -326,9 +326,17 @@ void script_op_skill_anim_start(void) {
     gBattleWork.unusedFC = 0;
     gBattleWork.seqCondition = 0;
     gBattleWork.unusedFE = 0;
-    if (gBattleBots[gBattleWork.actor].chosenAction <= 3)
+    if (gBattleBots[gBattleWork.actor].chosenAction <= 3) {
         gBattleWork.animSkill = gBattleBots[gBattleWork.actor].parts[gBattleWork.actorPart].data[1];
-    else
+#if EXP_PART_ANIM
+        {
+            u8 anim = gPartAnimSkill[gBattleBots[gBattleWork.actor].parts[gBattleWork.actorPart].partId * 4 +
+                                     gBattleWork.actorPart];
+            if (anim != 0xFF)
+                gBattleWork.animSkill = anim;
+        }
+#endif
+    } else
         gBattleWork.animSkill = gBattleBots[gBattleWork.actor].medaforce[0] + 0x50;
     gSpriteEntries[1].work[SEQ_SPR_STATE] = 1;
     gSpriteEntries[2].work[SEQ_SPR_STATE] = 1;

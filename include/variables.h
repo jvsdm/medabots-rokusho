@@ -1281,6 +1281,9 @@ extern const u8 gMirroredPartNode[]; // mirrored sprite node index per node (ren
 #if EXP_EMIT_OFFSET
 extern const s8 gPartEmitOffset[]; // [(part id * 4 + kind) * 2]: dx, dy of the effects the part fires
 #endif
+#if EXP_PART_ANIM
+extern const u8 gPartAnimSkill[]; // [part id * 4 + kind]: battle sequence script the part plays (0xFF = its skill's)
+#endif
 #if EXP_NAVI_SPRITES
 extern const u8 gMirroredPartNodeNavi[]; // 64 moldes (50+ = moldes novos do Navi)
 extern const u8 gNaviSpriteNodeDescs[];  // tabela de moldes do Navi (mesmos IDs; geometria do Navi)

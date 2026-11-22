@@ -29,6 +29,12 @@
 #define EXP_EMIT_OFFSET 0
 #endif
 
+// Skill animation per part: a part may play another battle sequence script (gBattleSeqScripts) than the one of its
+// skill, from gPartAnimSkill (0xFF = the skill's own). New scripts (ids 60-79, 132-255) need no new skill id.
+#ifndef EXP_PART_ANIM
+#define EXP_PART_ANIM 0
+#endif
+
 #if EXP_NAVI_EFFECTS && !EXP_MEDACHANGE
 #error "EXP_NAVI_EFFECTS needs EXP_MEDACHANGE (Drives only exist in the Medachange form)"
 #endif
