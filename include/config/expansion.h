@@ -22,6 +22,13 @@
 #define EXP_NAVI_EFFECTS 0
 #endif
 
+// Emission point per part: battle effects spawned on the actor's side of the close-up (shots, projectiles) are moved
+// by the acting part's (dx, dy) from gPartEmitOffset. The skill scripts place them at fixed screen positions drawn for
+// the original bots; bigger parts (Medarot Navi) fire from somewhere else. (0, 0) = original position.
+#ifndef EXP_EMIT_OFFSET
+#define EXP_EMIT_OFFSET 0
+#endif
+
 #if EXP_NAVI_EFFECTS && !EXP_MEDACHANGE
 #error "EXP_NAVI_EFFECTS needs EXP_MEDACHANGE (Drives only exist in the Medachange form)"
 #endif

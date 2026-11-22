@@ -1278,6 +1278,9 @@ extern const struct ObjAffineDstData
     gAffineIdentityRotated;                           // identity affine matrix (render_sprite_if_visible_rotated)
 extern const struct ObjAffineDstData gAffineIdentity; // identity affine matrix (render_sprite_node_recursive)
 extern const u8 gMirroredPartNode[]; // mirrored sprite node index per node (render_sprite_node_recursive)
+#if EXP_EMIT_OFFSET
+extern const s8 gPartEmitOffset[]; // [(part id * 4 + kind) * 2]: dx, dy of the effects the part fires
+#endif
 #if EXP_NAVI_SPRITES
 extern const u8 gMirroredPartNodeNavi[]; // 64 moldes (50+ = moldes novos do Navi)
 extern const u8 gNaviSpriteNodeDescs[];  // tabela de moldes do Navi (mesmos IDs; geometria do Navi)

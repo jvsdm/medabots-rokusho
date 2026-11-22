@@ -415,6 +415,45 @@ void battle_seq_cmd_load_effect_gfx(void) {
     battle_seq_advance();
 }
 
+#if EXP_EMIT_OFFSET
+// Ponto de emissao (EXP_EMIT_OFFSET): o roteiro da tecnica poe o efeito numa posicao fixa da tela (a camera segue o
+// tiro, entao o x nao diz de que lado ele nasce); soma o (dx, dy) da peca que age (gPartEmitOffset, gerado dos JSON
+// "emit") nos efeitos do disparo = os criados antes do test_missed do roteiro (depois dele vem acerto/erro, no alvo).
+// So acoes de peca (chosenAction 1-3); Medaforce fica como esta.
+static u32 seq_in_launch(void) {
+    const s16 *seq = gBattleSeqScripts[gBattleWork.animSkill];
+    s32 off = 0;
+
+    while (off < gBattleWork.seqOffset) {
+        s16 op = seq[off];
+
+        if (op < 0) {
+            off++;
+            continue;
+        }
+        if (gBattleSeqCommands[op] == battle_seq_cmd_test_missed)
+            return 0;
+        off += 1 + gBattleSeqOperandCounts[op];
+    }
+    return 1;
+}
+
+static void seq_apply_emit(u32 slot, s32 x) {
+    u32 act = gBattleBots[gBattleWork.actor].chosenAction;
+    const s8 *e;
+
+    (void)x;
+    if (act < 1 || act > 3 || !seq_in_launch())
+        return;
+    e = &gPartEmitOffset[(gBattleBots[gBattleWork.actor].parts[act - 1].partId * 4 + (act - 1)) * 2];
+    gSpriteEntries[slot].x += (gBattleWork.actorSideFlags & 2) ? -e[0] : e[0];
+    gSpriteEntries[slot].y += e[1];
+}
+#define SEQ_EMIT(slot, x) seq_apply_emit(slot, x)
+#else
+#define SEQ_EMIT(slot, x)
+#endif
+
 // Opcode 0x18: spawns a moving effect sprite in the first free slot 0xA-0x12.
 void battle_seq_cmd_spawn_effect(void) {
     u32 i;
@@ -448,6 +487,7 @@ void battle_seq_cmd_spawn_effect(void) {
         gSpriteEntries[slot].x = 0xF0 - gBattleWork.seqOperands[1];
         gSpriteEntries[slot].work[SPR_MOTION_ROW] = (0x20 - (u8)gBattleWork.seqOperands[3]) & 0x1F;
     }
+    SEQ_EMIT(slot, gBattleWork.seqOperands[1]);
     battle_seq_advance();
 }
 
@@ -760,6 +800,7 @@ void battle_seq_cmd_spawn_effect_wave(void) {
         gSpriteEntries[slot].x = 0xF0 - gBattleWork.seqOperands[1];
         gSpriteEntries[slot].work[SPR_MOTION_ROW] = (0x20 - (u8)gBattleWork.seqOperands[3]) & 0x1F;
     }
+    SEQ_EMIT(slot, gBattleWork.seqOperands[1]);
     battle_seq_advance();
 }
 
@@ -815,6 +856,7 @@ void battle_seq_cmd_spawn_orbit(void) {
         gSpriteEntries[0xA].x = 0xF0 - gBattleWork.seqOperands[1];
         gSpriteEntries[0xA].work[SPR_MOTION_ROW] = (0x20 - (u8)gBattleWork.seqOperands[3]) & 0x1F;
     }
+    SEQ_EMIT(0xA, gBattleWork.seqOperands[1]);
     for (i = 0; i < 4; i++) {
         gSpriteEntries[i + 0xB].flags =
             SPRITE_PRIORITY(gBattleWork.seqOperands[6]) | SPRITE_FLAG_VISIBLE | SPRITE_FLAG_PART_PALETTE;
@@ -910,6 +952,7 @@ void battle_seq_cmd_spawn_effect_tiles(void) {
         gSpriteEntries[slot].x = 0xF0 - gBattleWork.seqOperands[1];
         gSpriteEntries[slot].work[SPR_MOTION_ROW] = (0x20 - (u8)gBattleWork.seqOperands[3]) & 0x1F;
     }
+    SEQ_EMIT(slot, gBattleWork.seqOperands[1]);
     battle_seq_advance();
 }
 
