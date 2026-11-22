@@ -352,13 +352,14 @@ static u32 battle_part_unusable(u32 rec, u32 part) {
 
 #ifdef NAVI_MOLDS
 // Medachange (bots do Medarot Navi; tools/decomp_navi.py marca em gNaviMedachange quais pernas tem forma). A acao
-// fica no lugar do Charge MF da cruz de MF (o da cruz de pecas continua); na forma o bot ganha +50% de propulsao e
-// esquiva por 3 acoes, com todas as pecas e Medaforces. So com as 4 pecas do mesmo set e nenhuma quebrada; na forma
-// o HP e a soma das pecas (medachangePool) e Destroy nao funciona. Volta usando de novo, ao fim dos turnos ou com o HP
+// fica no lugar do Charge MF da cruz de MF (o da cruz de pecas continua); na forma as pernas viram as da forma do Navi
+// (tipo e stats, gNaviFormLegs) por 3 acoes, com todas as pecas e Medaforces. So com as 4 pecas do mesmo set e
+// nenhuma quebrada; na forma o HP e a soma das pecas (medachangePool) e Destroy nao funciona. Volta usando de novo, ao fim dos turnos ou com o HP
 // da forma zerado; ao voltar o dano e dividido por igual entre as pecas.
 #define MEDACHANGE_TURNS 3
 
 static void bot_drives_set(u32 rec, u32 on);
+static void bot_form_legs_set(u32 rec, u32 on);
 
 // Wiki (Medachange): as 4 pecas do mesmo set e nenhuma quebrada.
 u32 bot_can_medachange(u32 rec) {
@@ -419,6 +420,7 @@ static void medachange_exit(u32 rec) {
     gBattleBots[rec].medachangeFresh = 0;
     medachange_settle(rec);
     bot_drives_set(rec, 0);
+    bot_form_legs_set(rec, 0);
     bot_restore_leg_stats(rec);
     bot_halve_broken_leg_stats(rec);
 }
@@ -458,17 +460,26 @@ u32 bot_shown_armor(u32 rec, u32 part) {
     return (a * b->medachangePool + b->medachangePoolMax - 1) / b->medachangePoolMax;
 }
 
-static u32 medachange_boost(u32 v) {
-    v += v >> 1;
-    return v > 0xFF ? 0xFF : v;
-}
-
 // Drive A/B/C da forma (gNaviDrives) no lugar da tecnica, tipo, acerto e forca de H/R/L; volta = bytes da tabela de
 // pecas (gMedapartData: 16 B por peca e tipo).
 static const u8 *bot_drive(u32 rec, u32 k) {
     u32 form = gNaviMedachange[gBattleBots[rec].parts[3].partId];
 
     return &gNaviDrives[((form - 1) * 3 + k) * 5];
+}
+
+// Pernas da forma (gNaviFormLegs: tipo, propulsao, esquiva, defesa, proximidade, distancia do Navi) nos bytes da
+// peca (data[1] e data[5..9]); volta = bytes da tabela de pecas. Os campos vivos saem daqui (bot_restore_leg_stats).
+static void bot_form_legs_set(u32 rec, u32 on) {
+    struct BattlePart *legs = &gBattleBots[rec].parts[3];
+    const u8 *src = on ? &gNaviFormLegs[(gNaviMedachange[legs->partId] - 1) * 6]
+                       : &gMedapartData[(legs->partId * 4 + 3) * 16];
+    u32 k;
+
+    legs->data[1] = on ? src[0] : src[1];
+    for (k = 0; k < 5; k++)
+        legs->data[5 + k] = on ? src[1 + k] : src[5 + k];
+    draw_battle_bot_portraits(); // icone do tipo de perna no canto (data[1]); o jogo so desenha no inicio da luta
 }
 
 static void bot_drives_set(u32 rec, u32 on) {
@@ -495,8 +506,6 @@ static void bot_drives_set(u32 rec, u32 on) {
 
 // Entra ou sai da forma; devolve 1 se entrou.
 u32 bot_medachange_toggle(u32 rec) {
-    struct BattlePart *legs = &gBattleBots[rec].parts[3];
-
     if (gBattleBots[rec].medachangeTurns == 0) {
         u32 k, sum = 0;
 
@@ -506,8 +515,8 @@ u32 bot_medachange_toggle(u32 rec) {
         gBattleBots[rec].medachangePoolMax = sum;
         gBattleBots[rec].medachangeTurns = MEDACHANGE_TURNS;
         gBattleBots[rec].medachangeFresh = 1;
-        legs->propulsion = medachange_boost(legs->data[5]);
-        legs->evasion = medachange_boost(legs->data[6]);
+        bot_form_legs_set(rec, 1);
+        bot_restore_leg_stats(rec);
         bot_drives_set(rec, 1);
         return 1;
     }
