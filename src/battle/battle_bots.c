@@ -598,6 +598,26 @@ u32 navi_drive_effect_apply(void) {
     return 0;
 }
 
+// Icones da cruz de comando (sprites do usuario, tools/medachange_icons.py): transformado, A/B/C no lugar de H/R/L
+// (Drives A/B/C); Medachange disponivel ou ativa, "C" no icone de baixo da cruz de MF. Os tiles ficam nos mesmos
+// lugares do bloco gBattleUiSpriteTiles (OBJ tile 0x100 +); fora disso volta o original.
+#include "medachange_icons.inc"
+#define UI_OBJ_TILE(t) ((void *)(OBJ_VRAM0 + (t) * 32))
+
+void medachange_cross_icons(u32 rec, u32 mf) {
+    const u8 *src;
+
+    if (mf) {
+        src = (gBattleBots[rec].medachangeTurns || bot_can_medachange(rec)) ? sMcMfNew : sMcMfOld;
+        CpuCopy16(src, UI_OBJ_TILE(0x14A), 64);
+        CpuCopy16(src + 64, UI_OBJ_TILE(0x152), 64);
+    } else {
+        src = gBattleBots[rec].medachangeTurns ? sMcIconNew : sMcIconOld;
+        CpuCopy16(src, UI_OBJ_TILE(0x110), 192);
+        CpuCopy16(src + 192, UI_OBJ_TILE(0x118), 192);
+    }
+}
+
 // Depois de cada acao do bot: conta um turno da forma (a propria troca nao conta). HP da forma zerado ja encerrou
 // (medachange_pool_take).
 void bot_medachange_tick(u32 rec) {

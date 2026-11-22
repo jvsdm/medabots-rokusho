@@ -17,6 +17,7 @@ void battle_bot_select_part(u32 rec, u32 part);
 u32 bot_can_medachange(u32 rec);
 u32 bot_medachange_toggle(u32 rec);
 void bot_medachange_tick(u32 rec);
+void medachange_cross_icons(u32 rec, u32 mf);
 #define BOT_IN_FORM(rec) (gBattleBots[rec].medachangeTurns != 0)
 u32 medachange_pool_take(u32 rec, u32 amount);
 u32 medachange_pool_heal(u32 rec, u32 amount);

@@ -271,6 +271,9 @@ void robattle_parts_menu_open(void) {
     CpuFastSet(gActionFlashPalette, (void *)0x050002C0, 8);
     clear_battle_sprite_slot(0, 6);
     clear_battle_sprite_slot(0x1E, 0xB);
+#ifdef NAVI_MOLDS
+    medachange_cross_icons(gBattleWork.commandBot, 0); // A/B/C na forma
+#endif
     parts_menu_load_frame();
     determine_battle_part_action_priority();
     read_vram_tilemap_rect(0xC, 4, 9, 0x15, REG_BG0CNT, gBgTileBackup);
@@ -366,6 +369,9 @@ void robattle_mf_menu_open(void) {
     CpuFastSet(gMfMenuObjPalette, (void *)0x05000340, 8);
     clear_battle_sprite_slot(0, 6);
     clear_battle_sprite_slot(0x1E, 0xB);
+#ifdef NAVI_MOLDS
+    medachange_cross_icons(gBattleWork.commandBot, 1); // "C" da Medachange embaixo
+#endif
     mf_menu_load_frame();
     read_vram_tilemap_rect(0xC, 4, 9, 0x15, REG_BG0CNT, gBgTileBackup);
     gGameWork.stepCounter = 0;
