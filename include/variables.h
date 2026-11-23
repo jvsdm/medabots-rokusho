@@ -1293,7 +1293,10 @@ extern const u8 gNaviMedachange[];       // por id de bot: 1 = as pernas tem for
 extern const u8 sMedachangeLabel[], sMedachangeBackLabel[];   // rotulos da cruz de MF
 extern const u8 sMedachangeOnMsg[], sMedachangeOffMsg[];      // mensagens da luta
 extern const u8 gNaviFormLegs[]; // [forma - 1][6]: tipo de perna (100..106), propulsao, esquiva, defesa, prox., dist.
-extern const u8 gNaviDrives[];  // [forma - 1][drive 0..2][5]: tecnica (0xFF = sem), tipo, acerto, forca, efeito
+extern const u8 gNaviDrives[];  // [forma - 1][drive 0..2][NAVI_DRIVE_SIZE]: tecnica (0xFF = sem), tipo, acerto, forca,
+                                 // efeito, anim (0xFF = a da tecnica), emit dx, emit dy (s8)
+#define NAVI_DRIVE_SIZE 8
+const u8 *navi_active_drive(u32 rec, u32 k); // battle_bots.c (EXP_MEDACHANGE)
 #endif
 #if EXP_NAVI_EFFECTS
 extern const u8 sNaviProxDownMsg[], sNaviRemoteDownMsg[], sNaviProxUpMsg[];

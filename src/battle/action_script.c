@@ -332,6 +332,12 @@ void script_op_skill_anim_start(void) {
         {
             u8 anim = gPartAnimSkill[gBattleBots[gBattleWork.actor].parts[gBattleWork.actorPart].partId * 4 +
                                      gBattleWork.actorPart];
+#if EXP_MEDACHANGE
+            const u8 *d = navi_active_drive(gBattleWork.actor, gBattleWork.actorPart);
+
+            if (d != NULL)
+                anim = d[5]; // Drive da forma: a animacao dele (0xFF = a da tecnica do Drive)
+#endif
             if (anim != 0xFF)
                 gBattleWork.animSkill = anim;
         }

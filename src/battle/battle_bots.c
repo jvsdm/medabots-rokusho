@@ -465,7 +465,19 @@ u32 bot_shown_armor(u32 rec, u32 part) {
 static const u8 *bot_drive(u32 rec, u32 k) {
     u32 form = gNaviMedachange[gBattleBots[rec].parts[3].partId];
 
-    return &gNaviDrives[((form - 1) * 3 + k) * 5];
+    return &gNaviDrives[((form - 1) * 3 + k) * NAVI_DRIVE_SIZE];
+}
+
+// Drive k (0..2 = cabeca, braco dir., braco esq.) que age agora, ou NULL fora da forma / Drive sem tecnica. O golpe do
+// Drive tem animacao (byte 5, 0xFF = a da tecnica) e ponto de disparo (bytes 6, 7: dx, dy) proprios, no lugar dos da
+// peca (gPartAnimSkill / gPartEmitOffset): o Drive usa o id da peca, entao herdaria o ajuste do braco normal.
+const u8 *navi_active_drive(u32 rec, u32 k) {
+    const u8 *d;
+
+    if (k > 2 || gBattleBots[rec].medachangeTurns == 0)
+        return NULL;
+    d = bot_drive(rec, k);
+    return d[0] != 0xFF ? d : NULL;
 }
 
 // Pernas da forma (gNaviFormLegs: tipo, propulsao, esquiva, defesa, proximidade, distancia do Navi) nos bytes da

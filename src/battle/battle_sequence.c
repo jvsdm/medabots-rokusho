@@ -446,6 +446,14 @@ static void seq_apply_emit(u32 slot, s32 x) {
     if (act < 1 || act > 3 || !seq_in_launch())
         return;
     e = &gPartEmitOffset[(gBattleBots[gBattleWork.actor].parts[act - 1].partId * 4 + (act - 1)) * 2];
+#if EXP_MEDACHANGE
+    {
+        const u8 *d = navi_active_drive(gBattleWork.actor, act - 1);
+
+        if (d != NULL)
+            e = (const s8 *)&d[6]; // Drive da forma: o ponto de disparo dele
+    }
+#endif
     gSpriteEntries[slot].x += (gBattleWork.actorSideFlags & 2) ? -e[0] : e[0];
     gSpriteEntries[slot].y += e[1];
 }
