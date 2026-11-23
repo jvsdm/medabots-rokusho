@@ -110,14 +110,15 @@ u32 battle_message_print(u32 msg) {
         else
 #endif
 #if EXP_NAVI_EFFECTS
-        if (msg >= 0xF2 && msg <= 0xF8)   // efeitos do Navi (pecas e Drives)
+        if (msg >= 0xF2 && msg <= 0xF9)   // efeitos do Navi (pecas e Drives)
             done = run_message(msg == 0xF2   ? sNaviProxDownMsg
                                : msg == 0xF3 ? sNaviRemoteDownMsg
                                : msg == 0xF4 ? sNaviProxUpMsg
                                : msg == 0xF5 ? sNaviRemoteUpMsg
                                : msg == 0xF6 ? sNaviLevelDrainMsg
                                : msg == 0xF7 ? sNaviDetectMsg
-                                             : sNaviSpeedMsg);
+                               : msg == 0xF8 ? sNaviSpeedMsg
+                                             : sNaviForceMsg);
         else
 #endif
         done = run_message(gBattleMessages[msg]);

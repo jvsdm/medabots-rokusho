@@ -26,6 +26,7 @@ u32 bot_shown_armor(u32 rec, u32 part);
 #if EXP_NAVI_EFFECTS
 #define NAVI_MOD_PROX 1
 #define NAVI_MOD_REMOTE 2
+#define NAVI_MOD_MF 4      // Force Plant / Force Up: soma na barra de Medaforce no fim de cada acao do bot
 #define NAVI_MOD_SPEED 3   // soma na propulsao das pernas so no andar (bot_move_delay_sub_propulsion)
 void navi_mod_add(u32 rec, u32 type, s32 value, u32 actions, u32 self);
 s32 navi_mod_sum(u32 rec, u32 type);

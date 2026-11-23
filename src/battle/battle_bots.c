@@ -373,6 +373,10 @@ u32 bot_can_medachange(u32 rec) {
     for (k = 0; k < 4; k++)
         if (b->parts[k].partId != legs || b->parts[k].armor == 0)
             return 0;
+#if EXP_NAVI_EFFECTS
+    if (b->medaforceGauge != 0x50)   // transformar gasta a barra de Medaforce cheia (pedido do usuario, 2026-11-23)
+        return 0;
+#endif
     return 1;
 }
 
@@ -533,6 +537,9 @@ u32 bot_medachange_toggle(u32 rec) {
         gBattleBots[rec].medachangePoolMax = sum;
         gBattleBots[rec].medachangeTurns = MEDACHANGE_TURNS;
         gBattleBots[rec].medachangeFresh = 1;
+#if EXP_NAVI_EFFECTS
+        gBattleBots[rec].medaforceGauge = 0;
+#endif
         bot_form_legs_set(rec, 1);
         bot_restore_leg_stats(rec);
         bot_drives_set(rec, 1);
@@ -592,14 +599,19 @@ void navi_mod_tick(u32 rec) {
             b->naviModFresh &= ~(1 << i);
             continue;
         }
+        if (b->naviModType[i] == NAVI_MOD_MF && b->teamState) {   // Force Plant / Force Up: +valor na barra (max 80)
+            u32 g = b->medaforceGauge + (u8)b->naviModValue[i];
+            b->medaforceGauge = g > 0x50 ? 0x50 : g;
+        }
         if (b->naviModLeft[i] == 0 || --b->naviModLeft[i] == 0)
             b->naviModType[i] = 0;
     }
 }
 
-// Efeito extra do Drive usado nesta acao (uma vez por acao). Devolve a mensagem (0xF2..0xF8) ou 0.
+// Efeito extra do Drive usado nesta acao (uma vez por acao). Devolve a mensagem (0xF2..0xF9) ou 0.
 #define NAVI_EFFECT_AMOUNT 16
 #define NAVI_SPEED_AMOUNT 40
+#define NAVI_MF_AMOUNT 20      // 4 acoes x 20 = barra cheia (80)
 u32 navi_drive_effect_apply(void) {
     u32 actor = gBattleWork.actor, target = gBattleWork.target;
     struct BattleBot *a = &gBattleBots[actor];
@@ -664,6 +676,15 @@ u32 navi_drive_effect_apply(void) {
     case 7: // Gravity Control: o proprio bot anda mais rapido ate o fim da proxima acao (propulsao +40 = 2 passos)
         navi_mod_add(actor, NAVI_MOD_SPEED, NAVI_SPEED_AMOUNT, 1, 1);
         return 0xF8;
+    case 8: // Force Plant: a barra de Medaforce do proprio bot enche 20 no fim de 4 acoes dele, a contar desta
+            // (1 uso = 1 Medaforce em 4 turnos; usar de novo renova a contagem sem somar)
+        navi_mod_add(actor, NAVI_MOD_MF, NAVI_MF_AMOUNT, 4, 0);
+        return 0xF9;
+    case 9: // Force Up: o mesmo no aliado alvo, no fim das proximas 4 acoes dele (alvo inimigo ou invalido: no proprio)
+        if (target > 5 || target / 3 != actor / 3)
+            target = actor;
+        navi_mod_add(target, NAVI_MOD_MF, NAVI_MF_AMOUNT, 4, 0);
+        return 0xF9;
     }
     return 0;
 }
