@@ -634,7 +634,7 @@ u32 navi_drive_effect_apply(void) {
         return 0xF4;
     case 4: // Scope: o proximo tiro do proprio bot acerta melhor (1 turno)
         navi_mod_add(actor, NAVI_MOD_REMOTE, NAVI_EFFECT_AMOUNT, 1, 1);
-        return 0xF4;
+        return 0xF5;
     case 5: // Level Drain: rouba niveis da medalha do alvo ate o fim da luta (o nivel salvo da medalha nao muda;
             // a experiencia depois da luta usa gMedals). Alvo fica com 1 no minimo, quem rouba com 100 no maximo.
         if (target == actor || target > 5 || (gBattleBots[target].hitFlags & 0x10))
@@ -652,8 +652,10 @@ u32 navi_drive_effect_apply(void) {
                 take = 100 - al;
             t->medal.level -= take;
             a->medal.level += take;
+            if (take == 0)
+                return 0;
         }
-        return 0;
+        return 0xF6;
     }
     return 0;
 }

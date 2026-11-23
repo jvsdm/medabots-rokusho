@@ -32,9 +32,25 @@ void battle_run_action_script(void) {
 // Opcode 0x01: ends the action script (battle state 8, sub-state 0x40).
 void script_op_end_action(void) {
 #if EXP_NAVI_EFFECTS
-    // efeito extra do Drive usado (Shock/Vacuum/Booster). Sem mensagem: logo depois do close-up a janela de texto da
-    // luta ainda nao tem os graficos (a mensagem ficava vazia e travava no 0x21); aviso na tela fica para depois.
-    navi_drive_effect_apply();
+    // efeito extra do Navi (peca ou Drive: Shock, Vacuum, Booster, Scope, Level Drain) e a mensagem dele, mostrada aqui
+    // no script de acao com o mesmo executor das mensagens de efeito (battle_message_show), um quadro por vez. Na fase
+    // de acao (estado 8, 0x21) logo depois do close-up a janela ainda nao tinha os graficos e travava.
+    // (sem variavel static: nesta decomp ela vai para a ROM; naviEffectDone = 2 marca a mensagem pendente em messageId)
+    struct BattleBot *a = &gBattleBots[gBattleWork.actor];
+
+    if (a->naviEffectDone != 2) {
+        u32 msg = navi_drive_effect_apply();
+
+        if (msg != 0) {
+            gBattleWork.messageId = msg;
+            a->naviEffectDone = 2;
+        }
+    }
+    if (a->naviEffectDone == 2) {
+        if (!battle_message_show(gBattleWork.messageId))
+            return;
+        a->naviEffectDone = 1;
+    }
     gGameState = MODE0_STATE_ACTION_PHASE;
     gGameSubState = 0x40;
 #else
