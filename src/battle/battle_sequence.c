@@ -213,6 +213,13 @@ void battle_seq_cmd_wait_pose(void) {
     gSpriteEntries[0].work[SEQ_RUN_YIELD] = 1;
 }
 
+#if EXP_EMIT_OFFSET
+static void seq_apply_emit_bg(u32 slot);
+#define SEQ_EMIT_BG_EARLY(slot) seq_apply_emit_bg(slot)
+#else
+#define SEQ_EMIT_BG_EARLY(slot)
+#endif
+
 // Opcode 0x0D: a BG0 tile animation in the skill's palette (removed when it ends).
 void battle_seq_cmd_bg_effect(void) {
     u32 skill;
@@ -240,6 +247,7 @@ void battle_seq_cmd_bg_effect(void) {
         gSpriteEntries[4].work[SEQ_BG_TILEMAP] = gBattleWork.seqOperands[7] + 2;
     }
     gSpriteEntries[4].work[SEQ_BG_NO_DRAW] = 0;
+    SEQ_EMIT_BG_EARLY(4);
     battle_seq_advance();
 }
 
@@ -348,6 +356,7 @@ void battle_seq_cmd_bg_effect_fixed(void) {
         gSpriteEntries[4].work[SEQ_BG_TILEMAP] = gBattleWork.seqOperands[7] + 2;
     }
     gSpriteEntries[4].work[SEQ_BG_NO_DRAW] = 0;
+    SEQ_EMIT_BG_EARLY(4);
     battle_seq_advance();
 }
 
@@ -438,13 +447,13 @@ static u32 seq_in_launch(void) {
     return 1;
 }
 
-static void seq_apply_emit(u32 slot, s32 x) {
+// (dx, dy) da peca ou do Drive que dispara agora, ou NULL fora da fase do disparo.
+static const s8 *seq_emit_offset(void) {
     u32 act = gBattleBots[gBattleWork.actor].chosenAction;
     const s8 *e;
 
-    (void)x;
     if (act < 1 || act > 3 || !seq_in_launch())
-        return;
+        return NULL;
     e = &gPartEmitOffset[(gBattleBots[gBattleWork.actor].parts[act - 1].partId * 4 + (act - 1)) * 2];
 #if EXP_MEDACHANGE
     {
@@ -454,12 +463,38 @@ static void seq_apply_emit(u32 slot, s32 x) {
             e = (const s8 *)&d[6]; // Drive da forma: o ponto de disparo dele
     }
 #endif
+    return e;
+}
+
+static void seq_apply_emit(u32 slot, s32 x) {
+    const s8 *e = seq_emit_offset();
+
+    (void)x;
+    if (e == NULL)
+        return;
     gSpriteEntries[slot].x += (gBattleWork.actorSideFlags & 2) ? -e[0] : e[0];
     gSpriteEntries[slot].y += e[1];
 }
+
+// Efeitos de fundo (BG0, em tiles de 8 px: clarao do cano, carga, feixe) acompanham o mesmo ponto: (dx, dy) / 8,
+// arredondado. Os da largura da tela inteira (30 tiles) ficam onde estao (abriria um buraco na borda).
+static s32 seq_px_to_tiles(s32 v) {
+    return v >= 0 ? (v + 4) >> 3 : -((4 - v) >> 3);
+}
+
+static void seq_apply_emit_bg(u32 slot) {
+    const s8 *e = seq_emit_offset();
+
+    if (e == NULL || gSpriteEntries[slot].work[SEQ_BG_WIDTH] >= 0x1E)
+        return;
+    gSpriteEntries[slot].x += (gBattleWork.actorSideFlags & 2) ? -seq_px_to_tiles(e[0]) : seq_px_to_tiles(e[0]);
+    gSpriteEntries[slot].y += seq_px_to_tiles(e[1]);
+}
 #define SEQ_EMIT(slot, x) seq_apply_emit(slot, x)
+#define SEQ_EMIT_BG(slot) seq_apply_emit_bg(slot)
 #else
 #define SEQ_EMIT(slot, x)
+#define SEQ_EMIT_BG(slot)
 #endif
 
 // Opcode 0x18: spawns a moving effect sprite in the first free slot 0xA-0x12.
@@ -588,6 +623,7 @@ void battle_seq_cmd_bg_sweep(void) {
     }
     gSpriteEntries[0x23].work[SEQ_BG_SWEEP_COLUMN] = 0;
     gSpriteEntries[0x23].work[SEQ_BG_SWEEP_FRAME] = 0;
+    SEQ_EMIT_BG_EARLY(0x23);
     battle_seq_advance();
 }
 
@@ -616,6 +652,7 @@ void battle_seq_cmd_bg_effect_at(void) {
         gSpriteEntries[4].work[SEQ_BG_TILEMAP] = gBattleWork.seqOperands[7] + 2;
     }
     gSpriteEntries[4].work[SEQ_BG_NO_DRAW] = 0;
+    SEQ_EMIT_BG_EARLY(4);
     battle_seq_advance();
 }
 
@@ -843,6 +880,7 @@ void battle_seq_cmd_bg_effect_keep(void) {
         gSpriteEntries[4].work[SEQ_BG_TILEMAP] = (u8)gBattleWork.seqOperands[7] + 2;
     }
     gSpriteEntries[4].work[SEQ_BG_NO_DRAW] = 0;
+    SEQ_EMIT_BG_EARLY(4);
     battle_seq_advance();
 }
 
@@ -1100,6 +1138,7 @@ void battle_seq_cmd_bg_effect_noflip(void) {
         gSpriteEntries[4].x = 0x1E - (gSpriteEntries[4].work[SEQ_BG_WIDTH] >> 1) -
                               (gBattleWork.seqOperands[2] + (gSpriteEntries[4].work[SEQ_BG_WIDTH] >> 1));
     gSpriteEntries[4].work[SEQ_BG_NO_DRAW] = 0;
+    SEQ_EMIT_BG_EARLY(4);
     battle_seq_advance();
 }
 
