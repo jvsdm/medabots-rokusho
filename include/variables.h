@@ -1294,8 +1294,9 @@ extern const u8 sMedachangeLabel[], sMedachangeBackLabel[];   // rotulos da cruz
 extern const u8 sMedachangeOnMsg[], sMedachangeOffMsg[];      // mensagens da luta
 extern const u8 gNaviFormLegs[]; // [forma - 1][6]: tipo de perna (100..106), propulsao, esquiva, defesa, prox., dist.
 extern const u8 gNaviDrives[];  // [forma - 1][drive 0..2][NAVI_DRIVE_SIZE]: tecnica (0xFF = sem), tipo, acerto, forca,
-                                 // efeito, anim (0xFF = a da tecnica), emit dx, emit dy (s8), Chain Reaction (0/1)
-#define NAVI_DRIVE_SIZE 9
+                                 // efeito, anim (0xFF = a da tecnica), emit dx, emit dy (s8), Chain Reaction (0/1),
+                                 // classe medal_compat (0xFF = a da peca)
+#define NAVI_DRIVE_SIZE 10
 const u8 *navi_active_drive(u32 rec, u32 k); // battle_bots.c (EXP_MEDACHANGE)
 #endif
 #if EXP_NAVI_EFFECTS
