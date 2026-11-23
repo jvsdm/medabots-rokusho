@@ -603,11 +603,22 @@ u32 navi_drive_effect_apply(void) {
     u32 actor = gBattleWork.actor, target = gBattleWork.target;
     struct BattleBot *a = &gBattleBots[actor];
     u32 act = a->chosenAction;
+    u32 effect, amount;
 
-    if (a->naviEffectDone || a->medachangeTurns == 0 || act < 1 || act > 3)
+    if (a->naviEffectDone || act < 1 || act > 3)
+        return 0;
+    // na forma vale o do Drive; fora dela, o da peca (gPartNaviEffect, campos "effect"/"effect_amount" do JSON)
+    if (a->medachangeTurns && bot_drive(actor, act - 1)[0] != 0xFF) {
+        effect = bot_drive(actor, act - 1)[4];
+        amount = bot_drive(actor, act - 1)[10];
+    } else {
+        effect = gPartNaviEffect[(a->parts[act - 1].partId * 4 + (act - 1)) * 2];
+        amount = gPartNaviEffect[(a->parts[act - 1].partId * 4 + (act - 1)) * 2 + 1];
+    }
+    if (effect == 0)
         return 0;
     a->naviEffectDone = 1;
-    switch (bot_drive(actor, act - 1)[4]) {
+    switch (effect) {
     case 1: // Shock: empurrado para longe, o golpe de perto do alvo piora ate a proxima acao dele
         if (target == actor || target > 5 || (gBattleBots[target].hitFlags & 0x10))
             return 0;
@@ -624,6 +635,25 @@ u32 navi_drive_effect_apply(void) {
     case 4: // Scope: o proximo tiro do proprio bot acerta melhor (1 turno)
         navi_mod_add(actor, NAVI_MOD_REMOTE, NAVI_EFFECT_AMOUNT, 1, 1);
         return 0xF4;
+    case 5: // Level Drain: rouba niveis da medalha do alvo ate o fim da luta (o nivel salvo da medalha nao muda;
+            // a experiencia depois da luta usa gMedals). Alvo fica com 1 no minimo, quem rouba com 100 no maximo.
+        if (target == actor || target > 5 || (gBattleBots[target].hitFlags & 0x10))
+            return 0;
+        {
+            struct BattleBot *t = &gBattleBots[target];
+            u32 take = amount;
+            u32 tl = t->medal.level, al = a->medal.level;
+
+            if (tl <= 1 || al >= 100)
+                return 0;
+            if (take > tl - 1)
+                take = tl - 1;
+            if (take > 100 - al)
+                take = 100 - al;
+            t->medal.level -= take;
+            a->medal.level += take;
+        }
+        return 0;
     }
     return 0;
 }
