@@ -1301,7 +1301,8 @@ extern const u8 gPartNaviEffect[]; // [(part id * 4 + kind) * 2]: efeito extra d
 const u8 *navi_active_drive(u32 rec, u32 k); // battle_bots.c (EXP_MEDACHANGE)
 #endif
 #if EXP_NAVI_EFFECTS
-extern const u8 sNaviProxDownMsg[], sNaviRemoteDownMsg[], sNaviProxUpMsg[], sNaviRemoteUpMsg[], sNaviLevelDrainMsg[];
+extern const u8 sNaviProxDownMsg[], sNaviRemoteDownMsg[], sNaviProxUpMsg[], sNaviRemoteUpMsg[], sNaviLevelDrainMsg[],
+    sNaviDetectMsg[], sNaviSpeedMsg[];
 #endif
 extern const struct TextBufTable4
     gTextBufferPtrs;                   // the 4 text buffers 0x030004DE + 0x14 * n (copy_string_to_text_buffer)

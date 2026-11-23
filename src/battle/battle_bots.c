@@ -597,8 +597,9 @@ void navi_mod_tick(u32 rec) {
     }
 }
 
-// Efeito extra do Drive usado nesta acao (uma vez por acao). Devolve a mensagem (0xF2..0xF4) ou 0.
+// Efeito extra do Drive usado nesta acao (uma vez por acao). Devolve a mensagem (0xF2..0xF8) ou 0.
 #define NAVI_EFFECT_AMOUNT 16
+#define NAVI_SPEED_AMOUNT 40
 u32 navi_drive_effect_apply(void) {
     u32 actor = gBattleWork.actor, target = gBattleWork.target;
     struct BattleBot *a = &gBattleBots[actor];
@@ -656,6 +657,13 @@ u32 navi_drive_effect_apply(void) {
                 return 0;
         }
         return 0xF6;
+    case 6: // Enemy Detection: o proximo ataque do proprio bot, de perto ou de longe, acerta melhor (1 turno)
+        navi_mod_add(actor, NAVI_MOD_PROX, NAVI_EFFECT_AMOUNT, 1, 1);
+        navi_mod_add(actor, NAVI_MOD_REMOTE, NAVI_EFFECT_AMOUNT, 1, 1);
+        return 0xF7;
+    case 7: // Gravity Control: o proprio bot anda mais rapido ate o fim da proxima acao (propulsao +40 = 2 passos)
+        navi_mod_add(actor, NAVI_MOD_SPEED, NAVI_SPEED_AMOUNT, 1, 1);
+        return 0xF8;
     }
     return 0;
 }

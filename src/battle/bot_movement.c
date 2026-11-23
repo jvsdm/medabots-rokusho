@@ -116,7 +116,12 @@ static void bot_move_delay_sub_medal_level(u32 rec) {
 
 // - legs Propulsion / 20.
 void bot_move_delay_sub_propulsion(u32 rec) {
+#if EXP_NAVI_EFFECTS
+    s32 p = gBattleBots[rec].parts[3].propulsion + navi_mod_sum(rec, NAVI_MOD_SPEED);   // Gravity Control do Navi
+    bot_move_delay_sub(rec, (u8)((p < 0 ? 0 : p) / 20));
+#else
     bot_move_delay_sub(rec, (u8)(gBattleBots[rec].parts[3].propulsion / 20));
+#endif
 }
 
 // - the status amount while sped up by Time (effect A 0x26 / 0x29).
