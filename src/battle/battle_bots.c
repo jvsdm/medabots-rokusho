@@ -507,11 +507,13 @@ static void bot_drives_set(u32 rec, u32 on) {
             p->data[2] = d[1];
             p->data[5] = d[2];
             p->data[6] = d[3];
+            p->data[7] = d[8]; // Chain Reaction do Drive
         } else if (!on) {
             p->data[1] = orig[1];
             p->data[2] = orig[2];
             p->data[5] = orig[5];
             p->data[6] = orig[6];
+            p->data[7] = orig[7];
         }
     }
 }
