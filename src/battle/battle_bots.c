@@ -353,9 +353,10 @@ static u32 battle_part_unusable(u32 rec, u32 part) {
 #if EXP_MEDACHANGE
 // Medachange (bots do Medarot Navi; tools/decomp_navi.py marca em gNaviMedachange quais pernas tem forma). A acao
 // fica no lugar do Charge MF da cruz de MF (o da cruz de pecas continua); na forma as pernas viram as da forma do Navi
-// (tipo e stats, gNaviFormLegs) por 3 acoes, com todas as pecas e Medaforces. So com as 4 pecas do mesmo set e
-// nenhuma quebrada; na forma o HP e a soma das pecas (medachangePool) e Destroy nao funciona. Volta usando de novo, ao fim dos turnos ou com o HP
-// da forma zerado; ao voltar o dano e dividido por igual entre as pecas.
+// (tipo e stats, gNaviFormLegs) enquanto o jogador quiser, com os Drives A/B/C no lugar das acoes de H/R/L. So com as 4
+// pecas do mesmo set e nenhuma quebrada; na forma o HP e a soma das pecas (medachangePool) e Destroy nao funciona.
+// Volta usando de novo ou com o HP da forma zerado; ao voltar o dano e dividido por igual entre as pecas. Sem limite de
+// turnos (2026-11-23): as "tres acoes" da wiki sao os tres Drives, nao tres turnos. medachangeTurns != 0 = na forma.
 #define MEDACHANGE_TURNS 3
 
 static void bot_drives_set(u32 rec, u32 on);
@@ -650,18 +651,10 @@ void medachange_cross_icons(u32 rec, u32 mf) {
     }
 }
 
-// Depois de cada acao do bot: conta um turno da forma (a propria troca nao conta). HP da forma zerado ja encerrou
-// (medachange_pool_take).
+// Depois de cada acao do bot. Contava 3 turnos da forma; agora nao conta (sem limite). HP da forma zerado encerra em
+// medachange_pool_take.
 void bot_medachange_tick(u32 rec) {
-    if (gBattleBots[rec].medachangeTurns == 0)
-        return;
-    if (gBattleBots[rec].medachangeFresh) {
-        gBattleBots[rec].medachangeFresh = 0;
-        return;
-    }
-    if (--gBattleBots[rec].medachangeTurns == 0) {
-        gBattleBots[rec].medachangeTurns = 1;
-        bot_medachange_toggle(rec);
-    }
+    // sem limite de turnos: a forma so sai pela propria Medachange ou com o HP da forma zerado
+    gBattleBots[rec].medachangeFresh = 0;
 }
 #endif
