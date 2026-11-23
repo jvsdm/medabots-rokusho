@@ -702,6 +702,24 @@ static const struct SpriteTileRef *navi_entry(const struct SpriteTileRef *list, 
     return NULL;
 }
 
+// Lado 1: o jogo desenha cada braco com a geometria do no espelhado (gMirroredPartNodeNavi) e troca as imagens dos
+// bracos para compensar. Peca do Navi com arte propria do lado 1 (alt) nao troca a imagem, e a arte de um braco caia
+// na junta do outro (Solid Cottage, Gemini, Discratch: pedacos soltos longe do corpo). Esses bots viram espelho de
+// verdade: cada no no proprio lugar, refletido, com a arte do lado 0 nos bracos e sem a troca de imagens. Vale para a
+// lista inteira que vai ser desenhada (carregar e desenhar usam o mesmo criterio).
+static u32 navi_true_mirror(const struct SpriteTileRef *list) {
+    if (list != NULL)
+        for (; list->node; list++)
+            if (list->navi && list->alt && gMirroredPartNodeNavi[list->node] != list->node)
+                return 1;
+    return 0;
+}
+
+static u32 navi_true_mirror4(const struct SpriteTileRef *a, const struct SpriteTileRef *b, const struct SpriteTileRef *c,
+                             const struct SpriteTileRef *d) {
+    return navi_true_mirror(a) || navi_true_mirror(b) || navi_true_mirror(c) || navi_true_mirror(d);
+}
+
 static struct SpriteNodeDesc **navi_nodes(struct SpriteNodeDesc **nodes, const struct SpriteTileRef *list, u32 node) {
     const struct SpriteTileRef *e = navi_entry(list, node);
 
@@ -830,6 +848,9 @@ u8 build_medabot_sprite(struct SpriteWork *work, u16 *affine, u32 side, struct O
     struct SpriteTileRef *dst;
     struct SpriteTileRef *src;
     struct SpriteTileRef *pa, *pb, *pc, *pd;
+#if EXP_NAVI_SPRITES
+    u32 own; // navi_true_mirror4: bracos em espelho de verdade no lado 1
+#endif
 
     depth = 0x32;
     zero = 0;
@@ -862,19 +883,33 @@ u8 build_medabot_sprite(struct SpriteWork *work, u16 *affine, u32 side, struct O
     gLegPartLayer.root_node = pd->node;
     tile = base + 0x140;
     load_sprite_tree_recursive(obj.o.nodes, pa, pa->node, pal, obj.o.oams, &tile, alt);
+#if EXP_NAVI_SPRITES
+    own = navi_true_mirror4(pa, pb, pc, pd);
+    tile = base + 0x1A0;
+    load_sprite_tree_recursive(obj.o.nodes, pb, pb->node, pal, obj.o.oams, &tile, own ? 0 : alt);
+    tile = base + 0x1E0;
+    load_sprite_tree_recursive(obj.o.nodes, pc, pc->node, pal, obj.o.oams, &tile, own ? 0 : alt);
+#else
     tile = base + 0x1A0;
     load_sprite_tree_recursive(obj.o.nodes, pb, pb->node, pal, obj.o.oams, &tile, alt);
     tile = base + 0x1E0;
     load_sprite_tree_recursive(obj.o.nodes, pc, pc->node, pal, obj.o.oams, &tile, alt);
+#endif
     tile = base + 0x220;
     load_sprite_tree_recursive(obj.o.nodes, pd, pd->node, pal, obj.o.oams, &tile, alt);
     if (alt != 0) {
+#if EXP_NAVI_SPRITES
+        if (!own)
+#endif
         for (k = 0; gRightArmPartSpriteNodes[right_arm][k].node; k++) {
             if (!gRightArmPartSpriteNodes[right_arm][k].alt)
                 load_sprite_tiles_by_table(obj.o.nodes, obj.o.oams, gLeftArmPartSpriteNodes[right_arm],
                                            gLeftArmPartSpriteNodes[right_arm][k].node,
                                            gRightArmPartSpriteNodes[right_arm][k].node);
         }
+#if EXP_NAVI_SPRITES
+        if (!own)
+#endif
         for (k = 0; gLeftArmPartSpriteNodes[left_arm][k].node; k++) {
             if (!gLeftArmPartSpriteNodes[left_arm][k].alt)
                 load_sprite_tiles_by_table(obj.o.nodes, obj.o.oams, gRightArmPartSpriteNodes[left_arm],
@@ -915,7 +950,7 @@ void render_sprite_node_recursive(struct SpriteTree *obj, struct SpriteTileRef *
 
     if (node == 1)
         y -= navi_lift(list) << 8;
-    if (flip && navi_entry(list, gMirroredPartNodeNavi[node]) != NULL)
+    if (flip && navi_entry(list, gMirroredPartNodeNavi[node]) != NULL && !navi_true_mirror(list))
         drawn = gMirroredPartNodeNavi[node];
     obj->nodes = navi_nodes(saved, list, drawn);
     render_sprite_node_body(obj, list, node, y, x, depth, angle, flip);
@@ -945,7 +980,7 @@ void render_sprite_node_recursive(struct SpriteTree *obj, struct SpriteTileRef *
 
     if (flip) {
 #if EXP_NAVI_SPRITES
-        u8 mirror_node = gMirroredPartNodeNavi[node];
+        u8 mirror_node = navi_true_mirror(list) ? node : gMirroredPartNodeNavi[node];
 #else
         u8 mirror_node = gMirroredPartNode[node];
 #endif
@@ -1095,8 +1130,17 @@ void draw_medapart_sprite(struct OamData *oam, struct SpriteTree *obj, u32 id, u
     } else if (gMedabotSpriteSlots[slot].flags & 2) {
         if (mode & 2)
             vram_tile += 0x160;
+#if EXP_NAVI_SPRITES
+        if (navi_true_mirror(list)) {
+            load_sprite_tree_recursive(obj->nodes, list, list->node, pal, obj->oams, &vram_tile, 0);
+        } else
+#endif
         load_sprite_tree_recursive(obj->nodes, list, list->node, pal, obj->oams, &vram_tile, slot);
-        if (slot) {
+        if (slot
+#if EXP_NAVI_SPRITES
+            && !navi_true_mirror(list)
+#endif
+        ) {
             switch (kind) {
             case 1:
                 for (i = 0; gRightArmPartSpriteNodes[id][i].node; i++) {
@@ -1154,6 +1198,9 @@ void setup_medabot_part_sprites(void *oam, struct SpriteTree *obj, u32 head, u32
     struct SpriteTileRef *dst;
     struct SpriteTileRef *src;
     struct SpriteTileRef *pa, *pb, *pc, *pd;
+#if EXP_NAVI_SPRITES
+    u32 own; // navi_true_mirror4: bracos em espelho de verdade no lado 1
+#endif
 
     if (!(mode & 4)) {
         if (gGameWork.inCloseup)
@@ -1192,19 +1239,33 @@ void setup_medabot_part_sprites(void *oam, struct SpriteTree *obj, u32 head, u32
             gLegPartLayer.root_node = pd->node;
             tile = base + 0x140;
             load_sprite_tree_recursive(obj->nodes, pa, pa->node, pal, obj->oams, &tile, side);
+#if EXP_NAVI_SPRITES
+            own = navi_true_mirror4(pa, pb, pc, pd);
+            tile = base + 0x1A0;
+            load_sprite_tree_recursive(obj->nodes, pb, pb->node, pal, obj->oams, &tile, own ? 0 : side);
+            tile = base + 0x1E0;
+            load_sprite_tree_recursive(obj->nodes, pc, pc->node, pal, obj->oams, &tile, own ? 0 : side);
+#else
             tile = base + 0x1A0;
             load_sprite_tree_recursive(obj->nodes, pb, pb->node, pal, obj->oams, &tile, side);
             tile = base + 0x1E0;
             load_sprite_tree_recursive(obj->nodes, pc, pc->node, pal, obj->oams, &tile, side);
+#endif
             tile = base + 0x220;
             load_sprite_tree_recursive(obj->nodes, pd, pd->node, pal, obj->oams, &tile, side);
             if (slot != 0) {
+#if EXP_NAVI_SPRITES
+                if (!own)
+#endif
                 for (k = 0; gRightArmPartSpriteNodes[right_arm][k].node; k++) {
                     if (!gRightArmPartSpriteNodes[right_arm][k].alt)
                         load_sprite_tiles_by_table(obj->nodes, obj->oams, gLeftArmPartSpriteNodes[right_arm],
                                                    gLeftArmPartSpriteNodes[right_arm][k].node,
                                                    gRightArmPartSpriteNodes[right_arm][k].node);
                 }
+#if EXP_NAVI_SPRITES
+                if (!own)
+#endif
                 for (k = 0; gLeftArmPartSpriteNodes[left_arm][k].node; k++) {
                     if (!gLeftArmPartSpriteNodes[left_arm][k].alt)
                         load_sprite_tiles_by_table(obj->nodes, obj->oams, gRightArmPartSpriteNodes[left_arm],
@@ -1294,6 +1355,10 @@ static void load_medabot_part_sprite_tree(u32 unused0, struct SpriteTree *obj, s
     }
     case 1:
         tile = base + 0x1A0;
+#if EXP_NAVI_SPRITES
+        if (navi_true_mirror(gRightArmPartSpriteNodes[idx]))
+            alt = 0;
+#endif
         load_sprite_tree_recursive(obj->nodes, arm_nodes = gRightArmPartSpriteNodes[idx], arm_nodes->node, pal,
                                    obj->oams, &tile, alt);
         if (alt) {
@@ -1307,6 +1372,10 @@ static void load_medabot_part_sprite_tree(u32 unused0, struct SpriteTree *obj, s
         break;
     case 2:
         tile = base + 0x1E0;
+#if EXP_NAVI_SPRITES
+        if (navi_true_mirror(gLeftArmPartSpriteNodes[idx]))
+            alt = 0;
+#endif
         load_sprite_tree_recursive(obj->nodes, arm_nodes = gLeftArmPartSpriteNodes[idx], arm_nodes->node, pal,
                                    obj->oams, &tile, alt);
         if (alt) {
