@@ -1293,6 +1293,7 @@ extern const u32 gCustomSpriteNodeDescs[]; // [1..127] = registro (SpriteNodeDes
 #endif
 #if EXP_MEDACHANGE
 extern const u8 gNaviMedachange[];       // por id de bot: 1 = as pernas tem forma de Medachange
+extern const u8 gNaviFormMini[];         // por numero de forma (1..): 1 = mini proprio (veiculo), as 4 partes juntas
 extern const u8 sMedachangeLabel[], sMedachangeBackLabel[];   // rotulos da cruz de MF
 extern const u8 sMedachangeOnMsg[], sMedachangeOffMsg[];      // mensagens da luta
 extern const u8 gNaviFormLegs[]; // [forma - 1][6]: tipo de perna (100..106), propulsao, esquiva, defesa, prox., dist.

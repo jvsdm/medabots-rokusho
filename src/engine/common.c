@@ -590,6 +590,20 @@ void update_battle_sprite_orbiting_positions(u32 sprite, u32 idx, u32 unused) {
     } else {
         gSpriteEntries[sprite].y = gSpriteEntries[sprite + 3].y - 8;
     }
+#if EXP_MEDACHANGE
+    // Forma de Medachange com mini proprio (veiculo de uma peca so, gNaviFormMini): as 4 partes do mini andam juntas,
+    // na posicao de montagem (init_battle_medabot_sprites), sem o balanco dos bracos que partia o desenho ao meio
+    if (idx <= 5 && gBattleBots[idx].medachangeTurns && gBattleBots[idx].parts[3].partId < MEDAPART_COUNT &&
+        gNaviFormMini[gNaviMedachange[gBattleBots[idx].parts[3].partId]]) {
+        gSpriteEntries[sprite + 1].angle = 0;
+        gSpriteEntries[sprite + 2].angle = 0;
+        gSpriteEntries[sprite + 1].x = gSpriteEntries[sprite + 3].x - 8;
+        gSpriteEntries[sprite + 2].x = gSpriteEntries[sprite + 3].x + 8;
+        gSpriteEntries[sprite + 1].y = gSpriteEntries[sprite + 3].y;
+        gSpriteEntries[sprite + 2].y = gSpriteEntries[sprite + 3].y;
+        gSpriteEntries[sprite].y = gSpriteEntries[sprite + 3].y - 8;
+    }
+#endif
 }
 
 void modify_medapart_quantity(u32 id, u32 kind, u32 byte, u32 subtract, u32 n) {
