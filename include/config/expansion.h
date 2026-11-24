@@ -49,6 +49,13 @@
 #define EXP_ENCOUNTER_MIX 0
 #endif
 
+// Fixed encounters of the new bots: each area has an extra list of encounter setups (gAreaExtraFirst / gAreaExtraList
+// into gExtraEncounterSetups, 0x28 bytes each; data/encounters_new.json, tools/encounters_plan.py). A random encounter
+// comes from that list gExtraEncounterPercent % of the time. Opponent id high byte in fillerB.
+#ifndef EXP_ENCOUNTER_EXTRA
+#define EXP_ENCOUNTER_EXTRA 0
+#endif
+
 #if EXP_CUSTOM_MOLDS && !EXP_NAVI_SPRITES
 #error "EXP_CUSTOM_MOLDS needs EXP_NAVI_SPRITES (per-entry mold lookup and the true mirror on side 1)"
 #endif

@@ -968,6 +968,17 @@ void setup_random_encounter_enemies(void) {
         st->battle_id = id;
     }
     copy_bytes_short(gEncounterSetups[st->battle_id], &gBattleWork, 0x28);
+#if EXP_ENCOUNTER_EXTRA
+    // encontro aleatorio: chance de vir da lista extra da area (bot novo fixo, sempre inteiro; data/encounters_new.json)
+    if (!flag) {
+        u32 first = gAreaExtraFirst[st->area_id];
+        u32 n = gAreaExtraFirst[st->area_id + 1] - first;
+
+        if (n && rng_percent() < gExtraEncounterPercent)
+            copy_bytes_short(gExtraEncounterSetups + 0x28 * gAreaExtraList[first + (u32)(rng_next_byte() & 0xFF) % n],
+                             &gBattleWork, 0x28);
+    }
+#endif
 #if EXP_ENCOUNTER_MIX
     // inimigo curinga (fillerB 0xFF; tools/decomp_expand.py, data/encounter_mix.json): vira um bot novo sorteado
     for (i = 0; i < gBattleWork.opponentCount && i < 3; i++) {
