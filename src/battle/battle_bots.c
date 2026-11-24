@@ -98,9 +98,7 @@ void init_enemy_bot_medal(u8 i) {
     gBattleBots[i + 3].medal.rotationLen = gBattleWork.encounterBots[i].rotationLen;
 #if NUM_MEDABOTS > 252
     // nome pelo id completo da cabeca (byte alto em gEncounterPartHi, como em init_opponent_bot_slots)
-    copy_bytes_short((const void *)gMedabotNames[gBattleWork.encounterBots[i].parts[0] +
-                                                 (gEncounterPartHi[gFieldWork.battle_id * 3 + i] << 8)],
-                     gBattleBots[i + 3].medal.name, 0xE);
+    copy_bytes_short((const void *)gMedabotNames[encounter_part_id(i, 0)], gBattleBots[i + 3].medal.name, 0xE);
 #else
     copy_bytes_short((const void *)gMedabotNames[gBattleWork.encounterBots[i].parts[0]], gBattleBots[i + 3].medal.name,
                      0xE);
@@ -122,6 +120,15 @@ void init_enemy_bot_medal(u8 i) {
     }
 }
 
+#if NUM_MEDABOTS > 252
+// Id completo da peca k do inimigo i: o grupo guarda 1 byte por peca; o byte alto vem de gEncounterPartHi (por grupo e
+// registro) ou, no inimigo curinga ja sorteado (EXP_ENCOUNTER_MIX), de fillerB.
+u32 encounter_part_id(u32 i, u32 k) {
+    return gBattleWork.encounterBots[i].parts[k] +
+           ((gEncounterPartHi[gFieldWork.battle_id * 3 + i] | gBattleWork.encounterBots[i].fillerB) << 8);
+}
+#endif
+
 void init_opponent_bot_slots(void) {
     u32 i;
 
@@ -132,11 +139,10 @@ void init_opponent_bot_slots(void) {
         gBattleBots[i + 3].medalId = gBattleBots[i + 3].medal.graphicId;
 #if NUM_MEDABOTS > 252
         {   // grupos de inimigos guardam 1 byte por peca: o byte alto vem de gEncounterPartHi[grupo][registro]
-            u32 hi = gEncounterPartHi[gFieldWork.battle_id * 3 + i] << 8;
-            gBattleBots[i + 3].head = gBattleWork.encounterBots[i].parts[0] + hi;
-            gBattleBots[i + 3].rightArm = gBattleWork.encounterBots[i].parts[1] + hi;
-            gBattleBots[i + 3].leftArm = gBattleWork.encounterBots[i].parts[2] + hi;
-            gBattleBots[i + 3].legs = gBattleWork.encounterBots[i].parts[3] + hi;
+            gBattleBots[i + 3].head = encounter_part_id(i, 0);
+            gBattleBots[i + 3].rightArm = encounter_part_id(i, 1);
+            gBattleBots[i + 3].leftArm = encounter_part_id(i, 2);
+            gBattleBots[i + 3].legs = encounter_part_id(i, 3);
             load_part_data(gBattleBots[i + 3].head, 0, &gGameWork.partAbility);
             gBattleBots[i + 3].gender = (&gGameWork.partAbility)[3];
         }

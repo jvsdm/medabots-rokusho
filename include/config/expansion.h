@@ -42,6 +42,13 @@
 #define EXP_CUSTOM_MOLDS 0
 #endif
 
+// New bots in random encounters: an opponent record with fillerB 0xFF (written by the generator into the groups of
+// data/encounter_mix.json, random encounters only) becomes, at each battle, a bot drawn from gEncounterWildBots (the
+// bots of the expansion). Its id's high byte stays in fillerB (with NUM_MEDABOTS > 252).
+#ifndef EXP_ENCOUNTER_MIX
+#define EXP_ENCOUNTER_MIX 0
+#endif
+
 #if EXP_CUSTOM_MOLDS && !EXP_NAVI_SPRITES
 #error "EXP_CUSTOM_MOLDS needs EXP_NAVI_SPRITES (per-entry mold lookup and the true mirror on side 1)"
 #endif

@@ -968,6 +968,19 @@ void setup_random_encounter_enemies(void) {
         st->battle_id = id;
     }
     copy_bytes_short(gEncounterSetups[st->battle_id], &gBattleWork, 0x28);
+#if EXP_ENCOUNTER_MIX
+    // inimigo curinga (fillerB 0xFF; tools/decomp_expand.py, data/encounter_mix.json): vira um bot novo sorteado
+    for (i = 0; i < gBattleWork.opponentCount && i < 3; i++) {
+        if (gBattleWork.encounterBots[i].fillerB == 0xFF && gEncounterWildCount) {
+            u32 pick = gEncounterWildBots[(u32)((rng_next_byte() & 0xFF) | ((rng_next_byte() & 0xFF) << 8)) %
+                                          gEncounterWildCount];
+
+            gBattleWork.encounterBots[i].parts[0] = gBattleWork.encounterBots[i].parts[1] =
+                gBattleWork.encounterBots[i].parts[2] = gBattleWork.encounterBots[i].parts[3] = pick & 0xFF;
+            gBattleWork.encounterBots[i].fillerB = pick >> 8;
+        }
+    }
+#endif
     if (!gBattleWork.fixedParts) {
         for (i = 0; i < 3; i++) {
             head_id =
@@ -1017,18 +1030,29 @@ static void load_opponent_medabot_sprites(void) {
     u32 i;
 
     for (i = 0; i < gBattleWork.opponentCount; i++)
+#if NUM_MEDABOTS > 252   // id completo: com so o byte baixo, inimigo de id > 255 mostrava o mini de outro bot
+        load_medabot_part_tiles(encounter_part_id(i, 0), encounter_part_id(i, 1), encounter_part_id(i, 2),
+                                encounter_part_id(i, 3), i);
+#else
         load_medabot_part_tiles(gBattleWork.encounterBots[i].parts[0], gBattleWork.encounterBots[i].parts[1],
                                 gBattleWork.encounterBots[i].parts[2], gBattleWork.encounterBots[i].parts[3], i);
+#endif
 }
 
 void init_opponent_medabot_sprites(void) {
     u32 i;
 
     for (i = 0; i < gBattleWork.opponentCount; i++) {
+#if NUM_MEDABOTS > 252
+        init_battle_medabot_sprites(encounter_part_id(i, 0), encounter_part_id(i, 1), encounter_part_id(i, 2),
+                                    encounter_part_id(i, 3), i, 40 + i * 4, gOpponentSpritePositions[i][0],
+                                    gOpponentSpritePositions[i][1], 1, 1, 0);
+#else
         init_battle_medabot_sprites(gBattleWork.encounterBots[i].parts[0], gBattleWork.encounterBots[i].parts[1],
                                     gBattleWork.encounterBots[i].parts[2], gBattleWork.encounterBots[i].parts[3], i,
                                     40 + i * 4, gOpponentSpritePositions[i][0], gOpponentSpritePositions[i][1], 1, 1,
                                     0);
+#endif
         battle_sprite_group_set_anim(40 + i * 4, 8);
     }
 }
@@ -1045,7 +1069,11 @@ void draw_opponent_leg_type_icons(void) {
 
     for (i = 0; i < 3; i++) {
         if (gBattleWork.opponentCount > i) {
+#if NUM_MEDABOTS > 252
+            load_part_data(encounter_part_id(i, 3), 3, &gGameWork.partAbility);
+#else
             load_part_data(gBattleWork.encounterBots[i].parts[3], 3, &gGameWork.partAbility);
+#endif
             draw_tilemap_with_offset((&gGameWork.partAbility)[1] - 100, gOpponentLegIconPositions[i][0],
                                      gOpponentLegIconPositions[i][1], REG_BG0CNT, 0x8300);
         } else
