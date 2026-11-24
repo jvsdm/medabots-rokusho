@@ -1288,6 +1288,9 @@ extern const u8 gPartAnimSkill[]; // [part id * 4 + kind]: battle sequence scrip
 extern const u8 gMirroredPartNodeNavi[]; // 64 moldes (50+ = moldes novos do Navi)
 extern const u8 gNaviSpriteNodeDescs[];  // tabela de moldes do Navi (mesmos IDs; geometria do Navi)
 #endif
+#if EXP_CUSTOM_MOLDS
+extern const u32 gCustomSpriteNodeDescs[]; // [1..127] = registro (SpriteNodeDesc *) dos moldes proprios; [0] = 0
+#endif
 #if EXP_MEDACHANGE
 extern const u8 gNaviMedachange[];       // por id de bot: 1 = as pernas tem forma de Medachange
 extern const u8 sMedachangeLabel[], sMedachangeBackLabel[];   // rotulos da cruz de MF

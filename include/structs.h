@@ -1322,7 +1322,11 @@ struct SpriteTileRef {
     u32 alt : 1;    // frame + 1 on the alternate side; skipped by the tile copy loops
 #if EXP_NAVI_SPRITES
     u32 navi : 1;     // peca do Medarot Navi: o molde vem de gNaviSpriteNodeDescs (tools/decomp_navi.py)
+#if EXP_CUSTOM_MOLDS
+    u32 custom : 7;   // molde proprio do bot (1..127, gCustomSpriteNodeDescs; data/anim/molds.json "custom"), 0 = nenhum
+#else
     u32 unused17 : 7;
+#endif
     u32 lift : 8;     // 1a entrada das pernas do Navi: px (s8) que o bot sobe ate a linha do chao do Medabots
 #else
     u32 unused16 : 16;

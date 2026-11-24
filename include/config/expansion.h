@@ -35,6 +35,16 @@
 #define EXP_PART_ANIM 0
 #endif
 
+// Own molds per bot: a part entry may point (custom, 1..127) to a private copy of a mold with its own joint, pivot,
+// depth, size and art (gCustomSpriteNodeDescs; data/anim/molds.json "custom" / "use"). The node keeps its place in the
+// tree and its motion; only that bot changes. Uses the Navi mold machinery (true mirror on side 1).
+#ifndef EXP_CUSTOM_MOLDS
+#define EXP_CUSTOM_MOLDS 0
+#endif
+
+#if EXP_CUSTOM_MOLDS && !EXP_NAVI_SPRITES
+#error "EXP_CUSTOM_MOLDS needs EXP_NAVI_SPRITES (per-entry mold lookup and the true mirror on side 1)"
+#endif
 #if EXP_NAVI_EFFECTS && !EXP_MEDACHANGE
 #error "EXP_NAVI_EFFECTS needs EXP_MEDACHANGE (Drives only exist in the Medachange form)"
 #endif

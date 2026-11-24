@@ -710,7 +710,12 @@ static const struct SpriteTileRef *navi_entry(const struct SpriteTileRef *list, 
 static u32 navi_true_mirror(const struct SpriteTileRef *list) {
     if (list != NULL)
         for (; list->node; list++)
+#if EXP_CUSTOM_MOLDS
+            // molde proprio num no trocado (bracos): a geometria e so deste bot, entao tambem espelho de verdade
+            if (((list->navi && list->alt) || list->custom) && gMirroredPartNodeNavi[list->node] != list->node)
+#else
             if (list->navi && list->alt && gMirroredPartNodeNavi[list->node] != list->node)
+#endif
                 return 1;
     return 0;
 }
@@ -729,6 +734,18 @@ static struct SpriteNodeDesc **navi_nodes(struct SpriteNodeDesc **nodes, const s
         return (struct SpriteNodeDesc **)gMedabotSpriteNodeDescs;
     return nodes;
 }
+
+#if EXP_CUSTOM_MOLDS
+// Moldes proprios (data/anim/molds.json "custom"): a entrada marca `custom` (1..127) e o no desenha com esse registro
+// (imagens, pivo, junta, tamanho, profundidade) so neste bot; a arvore (filho/irmao) e o movimento seguem os do no.
+static struct SpriteNodeDesc *custom_desc(const struct SpriteTileRef *list, u32 node) {
+    const struct SpriteTileRef *e = navi_entry(list, node);
+
+    if (e != NULL && e->custom)
+        return (struct SpriteNodeDesc *)gCustomSpriteNodeDescs[e->custom];
+    return NULL;
+}
+#endif
 
 // px que o bot inteiro sobe (pernas do Navi na linha do chao do Medabots)
 static s32 navi_lift(const struct SpriteTileRef *list) {
@@ -760,6 +777,12 @@ u32 load_sprite_tree_recursive(struct SpriteNodeDesc **nodes, struct SpriteTileR
     u32 size = 0;
     struct SpriteNodeOam *obj;
     s32 i;
+#if EXP_CUSTOM_MOLDS
+    struct SpriteNodeDesc *own = custom_desc(list, node);
+
+    if (own != NULL)
+        desc = own;
+#endif
 
     if (list != NULL) {
         for (i = 0; list[i].node != 0; i++) {
@@ -814,6 +837,10 @@ static void load_sprite_tiles_by_table(struct SpriteNodeDesc **nodes, struct Spr
     if ((e != NULL && e->navi && e->alt) || core[node]->width != core[k]->width ||
         core[node]->height != core[k]->height)
         return;
+#if EXP_CUSTOM_MOLDS
+    if (e != NULL && e->custom)   // molde proprio: espelho de verdade, sem troca de imagens
+        return;
+#endif
     desc = navi_nodes(nodes, list, node)[node];
 #else
     struct SpriteNodeDesc *desc = nodes[node];
@@ -985,10 +1012,18 @@ void render_sprite_node_recursive(struct SpriteTree *obj, struct SpriteTileRef *
         u8 mirror_node = gMirroredPartNode[node];
 #endif
         desc = obj->nodes[mirror_node];
+#if EXP_CUSTOM_MOLDS
+        if (custom_desc(list, mirror_node) != NULL)
+            desc = custom_desc(list, mirror_node);
+#endif
         rot = obj->oams[mirror_node].rotation;
         offx = obj->oams[mirror_node].offsetX;
         offy = obj->oams[mirror_node].offsetY;
     } else {
+#if EXP_CUSTOM_MOLDS
+        if (custom_desc(list, node) != NULL)
+            desc = custom_desc(list, node);
+#endif
         rot = oam->rotation;
         offx = oam->offsetX;
         offy = oam->offsetY;
@@ -1165,8 +1200,16 @@ void draw_medapart_sprite(struct OamData *oam, struct SpriteTree *obj, u32 id, u
         gMedabotSpriteSlots[slot].flags |= 8;
     } else if (gMedabotSpriteSlots[slot].flags & 8) {
 #if EXP_NAVI_SPRITES
-        x -= navi_nodes(obj->nodes, list, list->node)[list->node]->jointX;
-        y -= navi_nodes(obj->nodes, list, list->node)[list->node]->jointY;
+#if EXP_CUSTOM_MOLDS
+        if (custom_desc(list, list->node) != NULL) {
+            x -= custom_desc(list, list->node)->jointX;
+            y -= custom_desc(list, list->node)->jointY;
+        } else
+#endif
+        {
+            x -= navi_nodes(obj->nodes, list, list->node)[list->node]->jointX;
+            y -= navi_nodes(obj->nodes, list, list->node)[list->node]->jointY;
+        }
 #else
         x -= obj->nodes[list->node]->jointX;
         y -= obj->nodes[list->node]->jointY;
