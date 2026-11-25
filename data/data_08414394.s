@@ -30,4 +30,4 @@ gFieldEffectObjPalettes:
 
 	.global gFieldEffectObjTiles
 gFieldEffectObjTiles:
-	.incbin "baserom.gba", 0x47ECC0, 0x1340
+	.incbin "baserom.gba", 0x47ECC0, 0x80

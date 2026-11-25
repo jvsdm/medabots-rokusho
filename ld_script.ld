@@ -246,6 +246,7 @@ SECTIONS {
         build/data/data_083AB9D0.o(.rodata);
         build/asm/maps_area_data.o(.rodata);
         build/data/data_08414394.o(.rodata);
+        build/asm/maps_npc_data.o(.rodata);
         build/data/data_08480000.o(.rodata);
         build/graphics/graphics_08590000.o(.rodata);
         build/data/free_087F3270.o(.rodata);

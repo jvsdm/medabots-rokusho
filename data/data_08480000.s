@@ -1,13 +1,5 @@
 	.section .rodata
 
-	.global gData_08480000
-gData_08480000:
-	.incbin "baserom.gba", 0x480000, 0x37A0
-
-	.global gAreaNpcRecords
-gAreaNpcRecords:
-	.incbin "baserom.gba", 0x4837A0, 0x300
-
 	.global gMenuDigitPalette
 gMenuDigitPalette:
 	.incbin "baserom.gba", 0x483AA0, 0x20
