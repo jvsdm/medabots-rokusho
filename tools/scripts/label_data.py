@@ -32,7 +32,9 @@ PTR_RE = re.compile(r'^\s*\.4byte\s+(\w+(?:\s*\+\s*0x[0-9A-Fa-f]+)?)\s*$')
 # inline data generated from the project (tools/maps_build.py: data/maps): kept as written, size = values x width
 DATA_RE = re.compile(r'^\s*\.(byte|2byte)\s+(.+?)\s*$')
 # a file of the tree included whole (tools/maps_build.py: graphics/maps/*.lz): kept as written, size = the file's
-FILE_RE = re.compile(r'^\s*\.incbin\s+"(?!baserom\.gba")([^"]+)"\s*$')
+FILE_RE = re.compile(r'^\s*\.incbin\s+"(?!baserom\.gba")([^"]+)"\s*(?:@\s*(0x[0-9A-Fa-f]+),\s*(0x[0-9A-Fa-f]+))?\s*$')
+# "@ offset, size" after the file: the baserom span it replaces (the file may be bigger or smaller; offsets keep counting
+# in baserom space, so the chunks after it stay contiguous)
 
 
 def ptr_table(path):
@@ -62,7 +64,8 @@ def parse_stub(path):
         d = DATA_RE.match(line)
         fm = None if d else FILE_RE.match(line)
         if (d or fm) and (start is not None or pending):
-            n = (len(d[2].split(",")) * (1 if d[1] == "byte" else 2)) if d else (ROOT / fm[1]).stat().st_size
+            n = (len(d[2].split(",")) * (1 if d[1] == "byte" else 2)) if d else (
+                int(fm[3], 16) if fm[3] else (ROOT / fm[1]).stat().st_size)
             if pos is None:
                 raise SystemExit(f"{path}: inline data before the first .incbin")
             labelled = bool(pending)
