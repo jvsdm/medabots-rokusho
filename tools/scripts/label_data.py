@@ -29,6 +29,8 @@ SYM_RE = re.compile(r'^\s*(\w+)\s*=\s*(0x[0-9A-Fa-f]+)\s*;')
 
 START_RE = re.compile(r'^@ data at (0x[0-9A-Fa-f]+)\s*$')
 PTR_RE = re.compile(r'^\s*\.4byte\s+(\w+(?:\s*\+\s*0x[0-9A-Fa-f]+)?)\s*$')
+# inline data generated from the project (tools/maps_build.py: data/maps): kept as written, size = values x width
+DATA_RE = re.compile(r'^\s*\.(byte|2byte)\s+(.+?)\s*$')
 
 
 def ptr_table(path):
@@ -51,10 +53,27 @@ def read_ptr_table(path):
 def parse_stub(path):
     """Return (header lines, start, end, {offset: [labels]}, {offset: symbol}) for a stub made of
     labels, .incbin chunks and `.4byte symbol` pointers."""
-    header, labels, ptrs = [], {}, {}
+    header, labels, ptrs, inline = [], {}, {}, {}
     start = pos = None
     pending = []
     for line in path.read_text().splitlines():
+        d = DATA_RE.match(line)
+        if d and (start is not None or pending):
+            n = len(d[2].split(",")) * (1 if d[1] == "byte" else 2)
+            if pos is None:
+                raise SystemExit(f"{path}: inline data before the first .incbin")
+            labelled = bool(pending)
+            if pending:
+                labels.setdefault(pos, []).extend(pending)
+                pending = []
+            run = None if labelled else inline.get(pos - inline_len(inline, pos))
+            if run is not None and run[0] + run[1] == pos:      # continues the previous inline run (no label between)
+                run[1] += n
+                run[2].append(line)
+            else:
+                inline[pos] = [pos, n, [line]]
+            pos += n
+            continue
         m = INCBIN_RE.match(line)
         p = None if m else PTR_RE.match(line)
         if m or p:
@@ -90,12 +109,20 @@ def parse_stub(path):
     if pending:  # labels at the very end
         labels.setdefault(pos, []).extend(pending)
     ptrs.update(read_ptr_table(path))
-    return header, start, pos, labels, ptrs
+    return header, start, pos, labels, ptrs, inline
 
 
-def write_stub(path, header, start, end, labels, ptrs):
+def inline_len(inline, pos):
+    """Offset back to the start of the inline run that ends at `pos` (0 if none)."""
+    for st, (s0, n, _) in inline.items():
+        if s0 + n == pos:
+            return pos - s0
+    return 0
+
+
+def write_stub(path, header, start, end, labels, ptrs, inline=None):
     """Write the stub (labels and .incbin only) and its pointer table."""
-    path.write_text(stub_text(header, start, end, labels, {}))
+    path.write_text(stub_text(header, start, end, labels, {}, inline))
     table = ptr_table(path)
     if ptrs:
         table.parent.mkdir(parents=True, exist_ok=True)
@@ -106,12 +133,15 @@ def write_stub(path, header, start, end, labels, ptrs):
         table.unlink()
 
 
-def stub_text(header, start, end, labels, ptrs):
+def stub_text(header, start, end, labels, ptrs, inline=None):
+    inline = inline or {}
     out = list(header)
     while out and not out[-1].strip():
         out.pop()
     out.append("")
-    cuts = sorted(set(o for o in labels if start <= o <= end) | set(ptrs) | set(o + 4 for o in ptrs))
+    ptrs = {o: v for o, v in ptrs.items() if not any(s0 <= o < s0 + n for s0, n, _ in inline.values())}
+    cuts = sorted(set(o for o in labels if start <= o <= end) | set(ptrs) | set(o + 4 for o in ptrs) |
+                  set(inline) | set(s0 + n for s0, n, _ in inline.values()))
     pos = start
     if cuts and cuts[0] == start and start in ptrs:
         # a zero-length .incbin records the start offset when the stub begins with a pointer
@@ -131,6 +161,9 @@ def stub_text(header, start, end, labels, ptrs):
         if cut in ptrs:
             out.append(f"\t.4byte {ptrs[cut]}")
             pos = cut + 4
+        if cut in inline:
+            out.extend(inline[cut][2])
+            pos = cut + inline[cut][1]
     return "\n".join(out) + "\n"
 
 
@@ -164,7 +197,7 @@ def main():
         m = SYM_RE.match(line)
         if m and int(m[2], 16) >= ROM_BASE:
             off = int(m[2], 16) - ROM_BASE
-            for p, (header, start, end, labels, ptrs) in stubs.items():
+            for p, (header, start, end, labels, ptrs, *_) in stubs.items():
                 if start <= off < end:
                     names = labels.setdefault(off, [])
                     if m[1] not in names:
