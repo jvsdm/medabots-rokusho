@@ -973,10 +973,15 @@ void setup_random_encounter_enemies(void) {
     if (!flag) {
         u32 first = gAreaExtraFirst[st->area_id];
         u32 n = gAreaExtraFirst[st->area_id + 1] - first;
+        u16 ok[32];
+        u32 m = 0, j;
 
-        if (n && rng_percent() < gExtraEncounterPercent)
-            copy_bytes_short(gExtraEncounterSetups + 0x28 * gAreaExtraList[first + (u32)(rng_next_byte() & 0xFF) % n],
-                             &gBattleWork, 0x28);
+        // so os grupos ja liberados pela fase da historia (min_phase em data/encounters_new.json)
+        for (j = 0; j < n && m < 32; j++)
+            if (gFieldWork.story_phase >= gExtraEncounterMinPhase[gAreaExtraList[first + j]])
+                ok[m++] = gAreaExtraList[first + j];
+        if (m && rng_percent() < gExtraEncounterPercent)
+            copy_bytes_short(gExtraEncounterSetups + 0x28 * ok[(u32)(rng_next_byte() & 0xFF) % m], &gBattleWork, 0x28);
     }
 #endif
 #if EXP_ENCOUNTER_MIX

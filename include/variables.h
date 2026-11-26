@@ -1625,6 +1625,7 @@ extern const u8 gExtraEncounterSetups[];  // grupos novos (0x28 B cada): bots no
 extern const u16 gAreaExtraFirst[];       // [area]..[area + 1]: trecho de gAreaExtraList da area
 extern const u16 gAreaExtraList[];        // indices em gExtraEncounterSetups
 extern const u8 gExtraEncounterPercent;   // chance (%) de o encontro aleatorio vir da lista extra
+extern const u8 gExtraEncounterMinPhase[]; // fase da historia (gFieldWork.story_phase) a partir da qual o grupo entra
 #endif
 #if EXP_ENCOUNTER_MIX
 extern const u16 gEncounterWildBots[]; // bots novos que o inimigo curinga pode ser (EXP_ENCOUNTER_MIX)
