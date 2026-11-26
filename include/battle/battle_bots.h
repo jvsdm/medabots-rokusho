@@ -9,6 +9,10 @@ void count_active_battle_bots(void);
 void battle_setup_team_bots(void);
 void battle_process_bot_actions_for_side(u32 side);
 void init_opponent_bots(void);
+// Luta do Koishimaru (so na Medarot 2 Core J; luta 252 em data/story/battles_new.json): o adversario e um espelho
+// do time do jogador, com o nivel das Medalhas x1,5 (teto 100)
+#define BATTLE_KOISHIMARU 252
+void koishimaru_copy_team(void);
 void battle_pick_all_ai_targets(void);
 void process_bot_battle_turn(u32 rec);
 void battle_bot_select_medaforce(u32 rec, u32 part);

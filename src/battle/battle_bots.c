@@ -24,7 +24,44 @@ void count_active_battle_bots(void) {
             n++;
     }
     gBattleWork.teamCount = n;
+    // Koishimaru (J 0x0801548C): tantos adversarios quanto o time do jogador
+    if (gFieldWork.battle_id == BATTLE_KOISHIMARU)
+        gBattleWork.opponentCount = n;
     gBattleWork.loadedOpponents = gBattleWork.opponentCount;
+}
+
+static u32 koishimaru_medal_level(u32 level) {
+    level = level * 3 / 2;
+    return level > 100 ? 100 : level;
+}
+
+// Koishimaru (J 0x0801C6E0, chamada no lugar de init_opponent_bots): copia o registro inteiro de cada Medabot do
+// jogador (Medalha, pecas ja carregadas, Medaforce) para o adversario; a rotacao zerada deixa a IA escolher e o nivel
+// da Medalha sobe 50%. Os encounterBots (tela de depois da luta) recebem as mesmas pecas e Medalha.
+void koishimaru_copy_team(void) {
+    u32 i;
+    u32 k;
+
+    for (i = 0; i < gBattleWork.loadedOpponents && i < 3; i++) {
+        gBattleWork.encounterBots[i].parts[0] = gBattleBots[i].head;
+        gBattleWork.encounterBots[i].parts[1] = gBattleBots[i].rightArm;
+        gBattleWork.encounterBots[i].parts[2] = gBattleBots[i].leftArm;
+        gBattleWork.encounterBots[i].parts[3] = gBattleBots[i].legs;
+        gBattleWork.encounterBots[i].medal = gBattleBots[i].medal.graphicId;
+        gBattleWork.encounterBots[i].medalLevel = koishimaru_medal_level(gBattleBots[i].medal.level);
+        for (k = 0; k < 4; k++)
+            gBattleWork.encounterBots[i].rotation[k] = 0;
+        gBattleWork.encounterBots[i].rotationLen = 0;
+    }
+    for (i = 0; i < 3; i++)
+        copy_bytes(&gBattleBots[i], &gBattleBots[i + 3], sizeof(struct BattleBot));
+    for (i = 3; i <= 5; i++) {
+        for (k = 0; k < 8; k++)
+            gBattleBots[i].medal.rotation[k] = 0;
+        gBattleBots[i].index = i;
+        gBattleBots[i].medal.rotationPos = 0;
+        gBattleBots[i].medal.level = koishimaru_medal_level(gBattleBots[i].medal.level);
+    }
 }
 
 void battle_setup_team_bots(void) {
@@ -124,6 +161,10 @@ void init_enemy_bot_medal(u8 i) {
 // Id completo da peca k do inimigo i: o grupo guarda 1 byte por peca; o byte alto vem de gEncounterPartHi (por grupo e
 // registro) ou, no inimigo curinga ja sorteado (EXP_ENCOUNTER_MIX), de fillerB.
 u32 encounter_part_id(u32 i, u32 k) {
+    // Koishimaru depois da luta: o adversario e o time do jogador (id inteiro; os encounterBots so tem o byte baixo)
+    if (gFieldWork.battle_id == BATTLE_KOISHIMARU && gGameWork.battleOver)
+        return k == 0 ? gBattleBots[i + 3].head : k == 1 ? gBattleBots[i + 3].rightArm
+             : k == 2 ? gBattleBots[i + 3].leftArm : gBattleBots[i + 3].legs;
     return gBattleWork.encounterBots[i].parts[k] +
            ((gEncounterPartHi[gFieldWork.battle_id * 3 + i] | gBattleWork.encounterBots[i].fillerB) << 8);
 }

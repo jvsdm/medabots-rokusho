@@ -29,7 +29,10 @@ void robattle_setup_bots(void) {
         clear_battle_bot_array();
         count_active_battle_bots();
         battle_setup_team_bots();
-        init_opponent_bots();
+        if (gFieldWork.battle_id == BATTLE_KOISHIMARU)   // J 0x08012FD2
+            koishimaru_copy_team();
+        else
+            init_opponent_bots();
     }
     battle_pick_all_ai_targets();
     if (gGameWork.skipBotSetup != 1)

@@ -1037,9 +1037,16 @@ static void prebattle_draw_battlefield_name(void) {
     render_text_sprites_at(gGameWork.textBuf, 30, 1, 3, 8, 12, 0, 1);
 }
 
+// Koishimaru (J 0x0801259E / 0x08012632): antes da luta o time adversario fica escondido (ainda nao foi copiado)
+static u32 koishimaru_team_hidden(void) {
+    return gFieldWork.battle_id == BATTLE_KOISHIMARU && !gGameWork.battleOver;
+}
+
 static void load_opponent_medabot_sprites(void) {
     u32 i;
 
+    if (koishimaru_team_hidden())
+        return;
     for (i = 0; i < gBattleWork.opponentCount; i++)
 #if NUM_MEDABOTS > 252   // id completo: com so o byte baixo, inimigo de id > 255 mostrava o mini de outro bot
         load_medabot_part_tiles(encounter_part_id(i, 0), encounter_part_id(i, 1), encounter_part_id(i, 2),
@@ -1053,6 +1060,8 @@ static void load_opponent_medabot_sprites(void) {
 void init_opponent_medabot_sprites(void) {
     u32 i;
 
+    if (koishimaru_team_hidden())
+        return;
     for (i = 0; i < gBattleWork.opponentCount; i++) {
 #if NUM_MEDABOTS > 252
         init_battle_medabot_sprites(encounter_part_id(i, 0), encounter_part_id(i, 1), encounter_part_id(i, 2),
@@ -1079,7 +1088,7 @@ void draw_opponent_leg_type_icons(void) {
     u32 i;
 
     for (i = 0; i < 3; i++) {
-        if (gBattleWork.opponentCount > i) {
+        if (gBattleWork.opponentCount > i && !koishimaru_team_hidden()) {
 #if NUM_MEDABOTS > 252
             load_part_data(encounter_part_id(i, 3), 3, &gGameWork.partAbility);
 #else
