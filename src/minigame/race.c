@@ -108,8 +108,18 @@ void race_load_teams(void) {
         gRaceRunnerParts[0][1][i] = gBattleWork.raceParts[i][1];
         gRaceRunnerParts[0][2][i] = gBattleWork.raceParts[i][2];
         gRaceRunnerParts[0][3][i] = gBattleWork.raceParts[i][3];
+#if NUM_MEDABOTS > 252
+        // raceParts e gRaceRunnerParts guardam 1 byte por peca: com ids de 16 bits (Shingata/Navi > 255) o desenho
+        // sairia da peca errada. teamPicks continua valendo aqui (team_select_exit_race -> race_load_teams): o id
+        // inteiro vem da vaga do time.
+        {
+            const struct TeamSlot *slot = &gTeamSlots[gBattleWork.teamPicks[i] & 0xF];
+            load_medabot_part_tiles(slot->head, slot->rightArm, slot->leftArm, slot->legs, 2 - i);
+        }
+#else
         load_medabot_part_tiles(gRaceRunnerParts[0][0][i], gRaceRunnerParts[0][1][i], gRaceRunnerParts[0][2][i],
                                 gRaceRunnerParts[0][3][i], 2 - i);
+#endif
     }
     setup = gEncounterSetups[gRaces[gRaceId].rival1Setup];
     setup += 4;
