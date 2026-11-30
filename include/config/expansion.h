@@ -66,4 +66,10 @@
 #error "EXP_MEDACHANGE needs EXP_NAVI_SPRITES (the forms are drawn with Navi molds)"
 #endif
 
+// Intro: the first stormy-mountain silhouette (eyes + lightning) is Metabee's, the next ones Rokusho's. The Metabee
+// graphics ([0] of the gIntro* tables) are already in the Rokusho ROM.
+#ifndef EXP_INTRO_BOTH
+#define EXP_INTRO_BOTH 0
+#endif
+
 #endif // GUARD_CONFIG_EXPANSION_H

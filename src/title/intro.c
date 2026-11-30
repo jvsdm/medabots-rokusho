@@ -131,24 +131,33 @@ void intro_init(void) {
 void intro_load_silhouette_scene(void) {
     u16 buf1[0x78];
     u16 buf2[0x190];
+#if EXP_INTRO_BOTH
+    // primeira silhueta (antes do intro_silhouette_first_state, sub-estado 11): a do Metabee ([0], que a ROM do
+    // Rokusho ja traz); as seguintes: a do Rokusho. Os olhos (sprite 0) usam os tiles e a paleta da mesma versao.
+    u32 v = gSceneWork.param.afterSubState == 11 ? 0 : 1;
+
+    LZ77UnCompVram(gIntroScanObjTiles[v], (void *)OBJ_VRAM0);
+#else
+    u32 v = 1;
+#endif
 
     LZ77UnCompVram(gIntroSilhouetteBgTiles, (void *)VRAM);
     LZ77UnCompVram(gIntroSilhouetteBg2Tiles, (void *)(VRAM + 0x8020));
-    LZ77UnCompVram(gIntroSilhouetteTiles[1], (void *)(VRAM + 0x8C80));
+    LZ77UnCompVram(gIntroSilhouetteTiles[v], (void *)(VRAM + 0x8C80));
     DmaSet(3, gIntroSilhouetteBgPalettes, PLTT, 0x84000080);
     DmaSet(3, gIntroSilhouetteBg2Palette, PLTT, 0x84000008);
-    DmaSet(3, gIntroSilhouettePals[1], PLTT + 0x20, 0x84000008);
+    DmaSet(3, gIntroSilhouettePals[v], PLTT + 0x20, 0x84000008);
     LZ77UnCompVram(gIntroSilhouetteBg1Tilemap, (void *)(VRAM + 0x7000));
     LZ77UnCompVram(gIntroSilhouetteBg3Tilemap, (void *)(VRAM + 0x7800));
     LZ77UnCompVram(gIntroSilhouetteBg2Tilemap, buf1);
     copy_tilemap_rect_to_vram(buf1, 0x1F, 0xA, 0xC, 0, 0, 1, 0);
-    LZ77UnCompVram(gIntroSilhouetteMaps[1], buf2);
+    LZ77UnCompVram(gIntroSilhouetteMaps[v], buf2);
     copy_tilemap_rect_to_vram(buf2, 0x1E, 0x14, 0x14, 0xA, 0, 0x64, 1);
     REG_BG1CNT = 0xE01;
     REG_BG3CNT = 0xF03;
     REG_BG0CNT = 0x1E08;
     REG_BG2CNT = 0x1F0A;
-    DmaSet(3, gIntroObjPals[1], PLTT + 0x200, 0x80000050);
+    DmaSet(3, gIntroObjPals[v], PLTT + 0x200, 0x80000050);
     sprite_entry_init(0, SPRITE_FLAG_ENABLED | SPRITE_FLAG_VISIBLE, 0x40D, 4, 3);
     gSpriteEntries[0].x = 0x98;
     gSpriteEntries[0].y = 0x40;
@@ -164,6 +173,9 @@ void intro_load_scan_screen(void) {
     u16 zero;
     s32 i;
 
+#if EXP_INTRO_BOTH
+    LZ77UnCompVram(gIntroScanObjTiles[1], (void *)OBJ_VRAM0); // a 1a silhueta (Metabee) trocou os tiles dos sprites
+#endif
     LZ77UnCompVram(gIntroScanBgTiles, (void *)VRAM);
     LZ77UnCompVram(gIntroScanFontTiles, (void *)(VRAM + 0x8020));
     LZ77UnCompVram(gIntroPartNameFontTiles, (void *)(VRAM + 0x8C80));
