@@ -88,7 +88,7 @@ extern u16 gPaletteBufferBg[0x100];  // = gPaletteBuffer + 0x100
 #define BATTLE_SCREEN_BACKUP_ADDR(n) (0x02021800 + (n) * 0x800)
 #define SPRITE_ENTRIES_BACKUP_ADDR 0x02028000
 #define LIST_WORK_BUFFER_ADDR 0x02023000                    // = gListWorkBuffer
-#define LIST_SCROLL_TOP_ADDR (LIST_WORK_BUFFER_ADDR + 0x78) // = gListScrollTop
+#define LIST_SCROLL_TOP_ADDR (LIST_WORK_BUFFER_ADDR + MEDAPART_COUNT) // = gListScrollTop, just after the shop cart (0x78 in the original)
 #define SPRITE_WORK_ADDR 0x02024000 // the struct SpriteWork the Medabot / part preview screens point gSpriteWork at
 #define SPRITE_TREE_ADDR 0x02026000 // their struct SpriteTree
 #define SPRITE_TREE_OAMS_ADDR(n) (0x020260D0 + (n) * 0x410)      // per-node OAM block of preview sprite n
