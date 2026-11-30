@@ -1163,7 +1163,13 @@ void draw_medapart_sprite(struct OamData *oam, struct SpriteTree *obj, u32 id, u
         gMedabotSpriteSlots[slot].flags = (gMedabotSpriteSlots[slot].flags | 1) & ~8;
         gMedabotSpriteSlots[slot].side = slot;
     } else if (gMedabotSpriteSlots[slot].flags & 2) {
+#if EXP_NAVI_SPRITES
+        // mode 8 (tela de depois da luta, uma peca so): sem o deslocamento do lado 2. Com ele o braco esquerdo vai
+        // para os tiles 0x340-0x37F e uma peca grande do Navi (mais de 32 tiles) invade o icone DETAILS (0x360).
+        if ((mode & 2) && !(mode & 8))
+#else
         if (mode & 2)
+#endif
             vram_tile += 0x160;
 #if EXP_NAVI_SPRITES
         if (navi_true_mirror(list)) {

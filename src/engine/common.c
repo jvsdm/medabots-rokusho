@@ -1364,6 +1364,9 @@ void setup_sprite_animation_entry(u32 slot, medapart_id_t id, u8 kind, u16 y, u1
     flags = 0;
     if (step == 1)
         flags = 4;
+#if EXP_NAVI_SPRITES
+    flags |= 8; // so a tela de depois da luta usa esta funcao: uma peca so, tiles sem o deslocamento do lado 2
+#endif
     ((struct SpriteTree *)SPRITE_TREE_ADDR)->oams = (struct SpriteNodeOam *)SPRITE_TREE_OAMS_ADDR(slot);
     draw_medapart_sprite(gSpriteWork->oamBuf, (struct SpriteTree *)SPRITE_TREE_ADDR, id, kind, (s16)x, (s16)y, depth,
                          pal, bank | flags);
