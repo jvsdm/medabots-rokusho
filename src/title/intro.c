@@ -133,7 +133,8 @@ void intro_load_silhouette_scene(void) {
     u16 buf2[0x190];
 #if EXP_INTRO_BOTH
     // primeira silhueta (antes do intro_silhouette_first_state, sub-estado 11): a do Metabee ([0], que a ROM do
-    // Rokusho ja traz); as seguintes: a do Rokusho. Os olhos (sprite 0) usam os tiles e a paleta da mesma versao.
+    // Rokusho ja traz); as seguintes: a do Rokusho. Como a Metabee (E) faz (mesmo codigo, literais trocados): tiles e
+    // paleta dos sprites da entrada [0], e o brilho dos olhos (sprite 0) em x 0x90 em vez de 0x98.
     u32 v = gSceneWork.param.afterSubState == 11 ? 0 : 1;
 
     LZ77UnCompVram(gIntroScanObjTiles[v], (void *)OBJ_VRAM0);
@@ -158,8 +159,18 @@ void intro_load_silhouette_scene(void) {
     REG_BG0CNT = 0x1E08;
     REG_BG2CNT = 0x1F0A;
     DmaSet(3, gIntroObjPals[v], PLTT + 0x200, 0x80000050);
+#if EXP_INTRO_BOTH
+    // olhos do Metabee: quadro 0x30D (dois pedacos, tiles 0x2BE e 0x2C2, um por olho; como na Metabee (E));
+    // o 0x40D e o visor do Rokusho
+    sprite_entry_init(0, SPRITE_FLAG_ENABLED | SPRITE_FLAG_VISIBLE, v == 0 ? 0x30D : 0x40D, 4, 3);
+#else
     sprite_entry_init(0, SPRITE_FLAG_ENABLED | SPRITE_FLAG_VISIBLE, 0x40D, 4, 3);
+#endif
+#if EXP_INTRO_BOTH
+    gSpriteEntries[0].x = v == 0 ? 0x90 : 0x98;
+#else
     gSpriteEntries[0].x = 0x98;
+#endif
     gSpriteEntries[0].y = 0x40;
     scene_fade_in_start(2, 1, 0);
     gVBlankOamMode = 0;
@@ -541,7 +552,11 @@ void intro_closeup_art_state(void) {
     if (flash_frame == gSceneWork.timer) {
         REG_BLDCNT = 0xBF;
         REG_BLDY = 0x10;
+#if EXP_INTRO_BOTH
+        intro_load_art_unused(); // arte do Metabee atirando (equivalente da do Rokusho), no lugar do Robo Emperor
+#else
         intro_load_closeup_art();
+#endif
         scene_fade_in_start(4, 4, 0x7FFF);
         REG_BLDY = 0;
         gSceneWork.nextSubState = gGameSubState;
