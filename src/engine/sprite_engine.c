@@ -977,7 +977,10 @@ void render_sprite_node_recursive(struct SpriteTree *obj, struct SpriteTileRef *
 
     if (node == 1)
         y -= navi_lift(list) << 8;
-    if (flip && navi_entry(list, gMirroredPartNodeNavi[node]) != NULL && !navi_true_mirror(list))
+    // A tabela vem do proprio no (a peca dele e a que carregou a imagem). Pelo no espelhado, um braco do Navi com o
+    // outro braco do Medabots (quebrado = Tinpet) pegava a geometria do Medabots e ia parar longe do corpo no lado 1.
+    if (flip && navi_entry(list, node) == NULL && navi_entry(list, gMirroredPartNodeNavi[node]) != NULL &&
+        !navi_true_mirror(list))
         drawn = gMirroredPartNodeNavi[node];
     obj->nodes = navi_nodes(saved, list, drawn);
     render_sprite_node_body(obj, list, node, y, x, depth, angle, flip);
