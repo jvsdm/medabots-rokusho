@@ -72,4 +72,9 @@
 #define EXP_INTRO_BOTH 0
 #endif
 
+// Title: "Expanded Version" instead of "Rokusho Version" (art/title/expanded_version.png, tools/decomp_expand.py).
+#ifndef EXP_TITLE_EXPANDED
+#define EXP_TITLE_EXPANDED 0
+#endif
+
 #endif // GUARD_CONFIG_EXPANSION_H

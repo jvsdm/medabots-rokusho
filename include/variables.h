@@ -266,6 +266,10 @@ extern const u16 gNatsumeLogoPalette[];            // boot logo 2: palette
 extern const u8 gBootOverlayTiles[];               // boot overlay: compressed BG1 tiles (boot_logos_load_overlay)
 extern const u8 gBootOverlayTilemap[];             // boot overlay: compressed 30x20 tilemap (palette 1)
 extern const u16 gBootOverlayPalette[];            // boot overlay: palette 1
+#if EXP_TITLE_EXPANDED
+extern const u8 gTitleObjTilesExpanded[];   // tools/decomp_expand.py: "Expanded Version" (art/title/expanded_version.png)
+extern const u16 gTitleVersionPalExpanded[];
+#endif
 extern const u8 gTitleObjTiles[];                  // title (title_screen_load_graphics): compressed OBJ tiles
 extern const u8 gTitleBgTiles[];                   // title: compressed BG tiles
 extern const u8 gTitleBg2Tiles[];                  // title: BG2 tiles (0x240 bytes, uncompressed)

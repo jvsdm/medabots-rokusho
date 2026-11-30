@@ -144,8 +144,15 @@ void title_screen_load_graphics(void) {
     REG_BG0CNT = 0xD01;
     REG_BG1CNT = 0xE03;
     REG_BG2CNT = 0x6F8A;
+#if EXP_TITLE_EXPANDED
+    LZ77UnCompVram(gTitleObjTilesExpanded, (void *)(VRAM + 0x10000));
+#else
     LZ77UnCompVram(gTitleObjTiles, (void *)(VRAM + 0x10000));
+#endif
     DmaSet(3, gTitleObjPalettes, PLTT + 0x200, 0x80000060);
+#if EXP_TITLE_EXPANDED
+    DmaSet(3, gTitleVersionPalExpanded, PLTT + 0x220, 0x80000010);   // paleta 1 = so o "Version"
+#endif
     DmaSet(3, gTitleObjPalettes + 0x60, &gSceneWork.param, 0x8000000E);
     scene_fade_in_start(2, 1, 0);
     gSceneWork.nextSubState = 5;
