@@ -707,17 +707,32 @@ static const struct SpriteTileRef *navi_entry(const struct SpriteTileRef *list, 
 // na junta do outro (Solid Cottage, Gemini, Discratch: pedacos soltos longe do corpo). Esses bots viram espelho de
 // verdade: cada no no proprio lugar, refletido, com a arte do lado 0 nos bracos e sem a troca de imagens. Vale para a
 // lista inteira que vai ser desenhada (carregar e desenhar usam o mesmo criterio).
+//
+// 30/11/2026: o espelho de verdade punha o braco direito no lugar do esquerdo (quebrar o braco R da Lady Outer no
+// lado 1 sumia a peca do lado L). O proprio Navi (OAM da Lady Outer inimiga no Navi Kabuto) desenha a peca com alt
+// na junta e na profundidade do no espelhado, com a imagem e o pivo do proprio molde e SEM espelhar a arte (navi_unflip);
+// o espelho de verdade fica so para os moldes proprios.
 static u32 navi_true_mirror(const struct SpriteTileRef *list) {
+#if EXP_CUSTOM_MOLDS
     if (list != NULL)
         for (; list->node; list++)
-#if EXP_CUSTOM_MOLDS
-            // molde proprio num no trocado (bracos): a geometria e so deste bot, entao tambem espelho de verdade
-            if (((list->navi && list->alt) || list->custom) && gMirroredPartNodeNavi[list->node] != list->node)
-#else
-            if (list->navi && list->alt && gMirroredPartNodeNavi[list->node] != list->node)
-#endif
+            // molde proprio num no trocado (bracos): a geometria e so deste bot, entao espelho de verdade
+            if (list->custom && gMirroredPartNodeNavi[list->node] != list->node)
                 return 1;
+#else
+    (void)list;
+#endif
     return 0;
+}
+
+// Lado 1, peca do Navi com arte propria do lado (alt) num no trocado: o registro do proprio no (tamanho, pivo), para
+// desenhar sem espelhar na junta do no espelhado. NULL nos outros casos.
+static const struct SpriteNodeDesc *navi_unflip(const struct SpriteTileRef *list, u32 node) {
+    const struct SpriteTileRef *e = navi_entry(list, node);
+
+    if (e != NULL && e->navi && e->alt && gMirroredPartNodeNavi[node] != node)
+        return ((const struct SpriteNodeDesc *const *)gNaviSpriteNodeDescs)[node];
+    return NULL;
 }
 
 static u32 navi_true_mirror4(const struct SpriteTileRef *a, const struct SpriteTileRef *b, const struct SpriteTileRef *c,
@@ -1007,6 +1022,13 @@ void render_sprite_node_recursive(struct SpriteTree *obj, struct SpriteTileRef *
     u32 found;
     s32 i;
     struct OamFull *entry;
+#if EXP_NAVI_SPRITES
+    const struct SpriteNodeDesc *shape; // tamanho e pivo da imagem
+    u32 dflip = flip;                   // a imagem sai espelhada (navi_unflip: nao)
+#else
+#define shape desc
+#define dflip flip
+#endif
 
     if (flip) {
 #if EXP_NAVI_SPRITES
@@ -1031,6 +1053,13 @@ void render_sprite_node_recursive(struct SpriteTree *obj, struct SpriteTileRef *
         offx = oam->offsetX;
         offy = oam->offsetY;
     }
+#if EXP_NAVI_SPRITES
+    shape = desc;
+    if (flip && navi_unflip(list, node) != NULL) {
+        shape = navi_unflip(list, node);
+        dflip = 0;
+    }
+#endif
     z = depth + desc->depthOffset;
     if (z < 0)
         z = 0;
@@ -1077,7 +1106,7 @@ void render_sprite_node_recursive(struct SpriteTree *obj, struct SpriteTileRef *
             oam->oam.hFlip = (u8)(((struct SpriteWork *)obj->spriteWork)->affineIdx & 8) >> 3;
             oam->oam.vFlip = (u8)(((struct SpriteWork *)obj->spriteWork)->affineIdx & 0x10) >> 4;
             dx = ((struct SpriteWork *)obj->spriteWork)->affineIdx * 4;
-            if (flip) {
+            if (dflip) {
                 affine_dst.pa = -affine_dst.pa;
                 affine_dst.pb = -affine_dst.pb;
             }
@@ -1092,26 +1121,26 @@ void render_sprite_node_recursive(struct SpriteTree *obj, struct SpriteTileRef *
                 ((struct SpriteWork *)obj->spriteWork)->affineIdx = 0;
         }
         if (vis) {
-            offx = desc->width >> 1;
-            offy = desc->height >> 1;
-            dx = desc->pivotX - offx;
-            dy = desc->pivotY - offy;
+            offx = shape->width >> 1;
+            offy = shape->height >> 1;
+            dx = shape->pivotX - offx;
+            dy = shape->pivotY - offy;
 
             offx = y - (affine_dst.pb * dy + affine_dst.pd * dx + (offx << 8));
             offy = x - (affine_dst.pa * dy + affine_dst.pc * dx + (offy << 8));
         } else {
-            offx = y - (desc->pivotX << 8);
-            if (flip)
-                offy = x - ((desc->height - desc->pivotY) << 8);
+            offx = y - (shape->pivotX << 8);
+            if (dflip)
+                offy = x - ((shape->height - shape->pivotY) << 8);
             else
-                offy = x - (desc->pivotY << 8);
+                offy = x - (shape->pivotY << 8);
         }
         while ((s8)gSpriteWork->oamCount < 0)
             ;
         entry = sorted_array_insert_shift((struct OamFull *)gSpriteWork->oamBuf, gSpriteWork->oamCount++, 1, z);
         *entry = oam->oam;
         entry->affineParam = z;
-        if (!vis && flip)
+        if (!vis && dflip)
             entry->hFlip = 1;
         entry->y = offx >> 8;
         entry->x = (offy >> 8) & 0x3FF;
@@ -1133,6 +1162,10 @@ void render_sprite_node_recursive(struct SpriteTree *obj, struct SpriteTileRef *
     if (obj->nodes[node]->sibling)
         render_sprite_node_recursive(obj, list, obj->nodes[node]->sibling, oy, ox, depth, angle, flip);
 }
+#if !EXP_NAVI_SPRITES
+#undef shape
+#undef dflip
+#endif
 
 // Draws one Medapart (Medaparts screen, link trade) through the slot state of gMedabotSpriteSlots: the first
 // call queues the load, the frame after loads the part's tiles, later calls render it.
