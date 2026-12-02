@@ -1157,7 +1157,10 @@ static u32 medabots_screen_reorder_input(void) {
         if (gGameWork.reorderPick & 0x80) {
             gGameWork.reorderPick &= 0x7F;
             if (gGameWork.reorderPick != gGameWork.medabotsCursor) {
-                memswap(&gTeamSlots[gGameWork.reorderPick], &gTeamSlots[gGameWork.medabotsCursor], 8);
+                // a vaga inteira (8 B no original; 16 B com ids de 16 bits): com 8 fixo o braco esquerdo e as pernas
+                // ficavam na vaga antiga e o bot levado para uma vaga vazia ganhava pecas id 0 (Noctobat), issue #4
+                memswap(&gTeamSlots[gGameWork.reorderPick], &gTeamSlots[gGameWork.medabotsCursor],
+                        sizeof(struct TeamSlot));
                 medabots_screen_load_team_icon_gfx();
                 medabots_screen_place_team_icons();
                 medabots_screen_draw_legs_type_icons();
