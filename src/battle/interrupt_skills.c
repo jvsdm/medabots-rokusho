@@ -832,7 +832,10 @@ void change_transform_part(void) {
     gBattleWork.partChanged = 1;
     gBattleWork.changeSkill = gBattleBots[gBattleWork.actor].parts[gBattleWork.actorPart].data[1] - 0x37;
     gBattleWork.changePartId = pick_random_change_part(gBattleWork.changeSkill, gBattleWork.actorPart);
-    copy_bytes(&gBattleBots[gBattleWork.actor].parts[gBattleWork.actorPart], &gBattleWork.savedPart, 0x18);
+    // a peca inteira (0x18 B no original): com partId de 16 bits ele fica no byte 0x18, fora dos 0x18 fixos, e
+    // restore_changed_part devolvia id 0 (mini do Noctobat depois do turno; Discord GolcarJack 02/12/2026)
+    copy_bytes(&gBattleBots[gBattleWork.actor].parts[gBattleWork.actorPart], &gBattleWork.savedPart,
+               sizeof(struct BattlePart));
     load_part_data(gBattleWork.changePartId, gBattleWork.actorPart, &gGameWork.partAbility);
     gBattleBots[gBattleWork.actor].parts[gBattleWork.actorPart].data[0] = (&gGameWork.partAbility)[0];
     gBattleBots[gBattleWork.actor].parts[gBattleWork.actorPart].data[1] = (&gGameWork.partAbility)[1];
