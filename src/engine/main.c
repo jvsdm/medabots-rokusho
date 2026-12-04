@@ -31,7 +31,7 @@ void AgbMain(void) {
         gFramesSinceMainLoop = 0;
         read_keys();
         gFrameCounter++;
-        if (gPlayTimeRunning && gPlayerRecord.playTime < 0x014996FF)
+        if (gPlayTimeRunning && gPlayerRecord.playTime < PLAY_TIME_MAX)
             gPlayerRecord.playTime++;
         prevConnected = gSioLink.connected;
         gLinkPackets.playerJoined = 0;

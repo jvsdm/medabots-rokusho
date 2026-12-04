@@ -12,12 +12,33 @@
 #define MEDAPART_COUNT NUM_MEDABOTS
 #define MEDAPART_LAST (NUM_MEDABOTS - 1)
 #define MEDAPART_BARE_TINPET NUM_MEDABOTS
+// EXP_BIG_SAVE: bare Tinpet id inside the save image (male, female = + 1), fixed whatever the bot count
+#define SAVE_TINPET_ID 2000
+// play time cap in frames (60 per second): 100 hours in the original (save screen h:mm with 2 digits of hours);
+// EXP_BIG_SAVE: 1000 hours, 3 digits
+#if EXP_BIG_SAVE
+#define PLAY_TIME_MAX (1000u * 60 * 60 * 60 - 1)
+#define PLAY_TIME_HOUR_DIGITS 3
+#else
+#define PLAY_TIME_MAX 0x014996FF
+#define PLAY_TIME_HOUR_DIGITS 2
+#endif
+// save screen: number of part kinds owned (up to 4 per bot): 3 digits in the original
+#define SAVE_SCREEN_PARTS_DIGITS (MEDAPART_COUNT * 4 > 999 ? 4 : 3)
+// EXP_BIG_SAVE: inventory inside the save image, fixed at SAVE_TINPET_ID ids per kind (count, equipped) whatever the
+// bot count; the RAM inventory keeps MEDAPART_INV_STRIDE (load / serialize copy id by id)
+#define SAVE_INV_STRIDE (SAVE_TINPET_ID * 2)
+#define SAVE_INV_SIZE (4 * SAVE_INV_STRIDE)
 // bytes por tipo de peca no inventario (quantidade, em uso). Arredondado a 4 ids: a lista mostra 4 por pagina e a
 // ultima pagina le os 4; os ids sem bot ficam com quantidade 0 (linha "--------", como peca que nao se tem)
 #define MEDAPART_INV_STRIDE (((NUM_MEDABOTS + 3) & ~3) * 2)
 #define MEDAPART_INV_SIZE (4 * MEDAPART_INV_STRIDE)
 #define DEBUG_PART_LAST (MEDAPART_LAST > 0xFF ? 0xFF : MEDAPART_LAST) // menu de debug guarda o id em 1 byte
 #define MEDAPART_PAGE_LAST ((NUM_MEDABOTS + 3) / 4 - 1) // lista de Medaparts: 4 por pagina
+// digitos do numero da pagina (2 no original: ate 99 paginas = 396 bots); -DMEDAPART_PAGE_DIGITS=3 forca, para teste
+#ifndef MEDAPART_PAGE_DIGITS
+#define MEDAPART_PAGE_DIGITS (MEDAPART_PAGE_LAST >= 99 ? 3 : 2)
+#endif
 // Medachange (bots do Navi): a forma k (1..) so existe como desenho, no id N + 2 + k - 1 (depois do Tinpet N/N+1),
 // fora da lista, do inventario e da contagem de paginas
 #define MEDACHANGE_FORM_ID(k) (NUM_MEDABOTS + 1 + (k))

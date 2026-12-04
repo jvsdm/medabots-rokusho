@@ -284,7 +284,7 @@ struct GameWork {
     u8 helpPageCount;  // Medals help: page count
     u8 pageCursor;     // Medal pages: row / slot cursor (Medaforce entry, Rotation slot; | 0x80 while editing);
                        // Robattle status screen: highlighted member
-    u8 filler47;
+    u8 listTabHi;      // Medaparts list: page high byte (more than 256 pages = 1024 bots; PARTS_PAGE)
     u16 subCounter;       // pre-battle wipe column counter; Medals: skill debug row 0-7 (medal_skill_debug_edit_input),
                           // Medal transform frame counter
     u8 tradeChoice;       // Medals: choice from medal_trade_choice_input (0 A, 2 B)
@@ -1656,13 +1656,13 @@ struct MenuWork {
     u8 list_cursor;     // shop list: cursor row
     u8 filler1B;
     u32 total;     // shop list: cart total price; link Medal sync: Medal mask
-    u8 list_count; // entries in the shop / item / save list
 #if NUM_MEDABOTS > 252
-    u8 filler21;
+    u16 list_count;      // entries in the shop / item / save list (16 bits: the sell list can pass 255 rows)
     u16 own_part_id;     // link trade: Medapart offered by this side (16 bits; o u8 abaixo fica sem uso)
     u16 partner_part_id; // link trade: Medapart offered by the other side
     u8 filler26[0x5];
 #else
+    u8 list_count; // entries in the shop / item / save list
     u8 filler21[0xA];
 #endif
     u8 sound_test_song;    // test mode: song number (0-51)
@@ -1746,7 +1746,8 @@ struct ShopSellEntry {
 struct SaveStatus {
     u32 saveExists : 1;    // a save was loaded or written (save_dispatch); save screen and link start ask to overwrite
     u32 linkIntroSeen : 1; // link start's 3 intro messages were shown; saved in SaveData.flags bit 5
-    u32 unused2 : 30;
+    u32 sceneOff : 1;      // EXP_OPTION_SCENE: Robattle without close-ups (title options); SaveData.flags bit 6
+    u32 unused3 : 29;
 };
 
 // Battery save image (0x1CBC bytes), built by serialize_save_data and read back by load_save_data
@@ -1763,7 +1764,9 @@ struct SaveData {
     u8 flags;        // bits 0-1 gOptionTimeLimit, bit 2 gOptionSkipMessages, bits 3-4 gOptionBattleMusic, bit 5
                      // gSaveStatus.linkIntroSeen
     u8 filler1CB9[3];
-#if NUM_MEDABOTS > 240
+#if EXP_BIG_SAVE
+    u8 medapartsExtra[SAVE_INV_SIZE - 0x780]; // EXP_BIG_SAVE: inventario fixo de 2000 ids por tipo (o resto alem de medaparts)
+#elif NUM_MEDABOTS > 240
     u8 medapartsExtra[MEDAPART_INV_SIZE - 0x780]; // inventario alem das 240 vagas que cabem em medaparts (byte a byte)
 #endif
 };

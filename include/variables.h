@@ -88,7 +88,19 @@ extern u16 gPaletteBufferBg[0x100];  // = gPaletteBuffer + 0x100
 #define BATTLE_SCREEN_BACKUP_ADDR(n) (0x02021800 + (n) * 0x800)
 #define SPRITE_ENTRIES_BACKUP_ADDR 0x02028000
 #define LIST_WORK_BUFFER_ADDR 0x02023000                    // = gListWorkBuffer
+// Shop cart: 1 byte per row of the shop list (the sell list has a row per owned part id, up to NUM_MEDABOTS), then the
+// list's first visible row. In gListWorkBuffer up to 511 bots; with more, the generator moves it (-DSHOP_CART_ADDR,
+// tools/decomp_expand.py). With more than 252 bots the sell list can pass 255 rows: the first visible row is a u16.
+#ifndef SHOP_CART_ADDR
+#define SHOP_CART_ADDR LIST_WORK_BUFFER_ADDR
+#endif
+#if NUM_MEDABOTS > 252
+#define LIST_SCROLL_TOP_ADDR (SHOP_CART_ADDR + ((MEDAPART_COUNT + 1) & ~1)) // u16 gListScrollTop, after the cart
+#define LIST_SCROLL_TOP (*(u16 *)LIST_SCROLL_TOP_ADDR)
+#else
 #define LIST_SCROLL_TOP_ADDR (LIST_WORK_BUFFER_ADDR + MEDAPART_COUNT) // = gListScrollTop, just after the shop cart (0x78 in the original)
+#define LIST_SCROLL_TOP (*(u8 *)LIST_SCROLL_TOP_ADDR)
+#endif
 #define SPRITE_WORK_ADDR 0x02024000 // the struct SpriteWork the Medabot / part preview screens point gSpriteWork at
 #define SPRITE_TREE_ADDR 0x02026000 // their struct SpriteTree
 #define SPRITE_TREE_OAMS_ADDR(n) (0x020260D0 + (n) * 0x410)      // per-node OAM block of preview sprite n
@@ -266,6 +278,13 @@ extern const u16 gNatsumeLogoPalette[];            // boot logo 2: palette
 extern const u8 gBootOverlayTiles[];               // boot overlay: compressed BG1 tiles (boot_logos_load_overlay)
 extern const u8 gBootOverlayTilemap[];             // boot overlay: compressed 30x20 tilemap (palette 1)
 extern const u16 gBootOverlayPalette[];            // boot overlay: palette 1
+#if EXP_OPTION_SCENE
+extern const u8 gOptionsPanelTiles[];         // tools/decomp_expand.py: options panel (art/title/options_panel.png), 4bpp
+extern const u32 gOptionsPanelTilesSize;      // bytes of gOptionsPanelTiles (tile 512 on of char block 1)
+extern const u16 gOptionsPanelMap[9][19];     // BG0 tilemap x 5..23, y 10..18 (dimmed palettes 6 / 8)
+extern const u16 gOptionsPanelValueMasks[4][3]; // tiles of each value of each row, bit 15 = x 8 ... bit 0 = x 23
+extern const u16 gOptionsPanelBgMap[10][22];   // BG1 tilemap x 4..25, y 9..18 (art/title/options_panel_bg.png, palette 15)
+#endif
 #if EXP_TITLE_EXPANDED
 extern const u8 gTitleObjTilesExpanded[];   // tools/decomp_expand.py: "Expanded Version" (art/title/expanded_version.png)
 extern const u16 gTitleVersionPalExpanded[];
@@ -639,7 +658,11 @@ extern const u32 gTitleMenuBlendAlphas[];   // BLDALPHA values by fade step / 8 
 extern const u16 gSaveScreenSpriteFrames[]; // sprite 0 tile by (frame >> 3) & 3 (save_screen_animate_sprite)
 extern const u16 gNameEntrySpriteFrames[];  // sprite 20 tile by (frame >> 3) & 3 (name_entry_animate_sprite)
 
+#if NUM_MEDABOTS > 252
+#define gListScrollTop LIST_SCROLL_TOP
+#else
 extern u8 gListScrollTop;                        // first visible list entry (update_list_scroll_arrows)
+#endif
 extern struct Vec16 gScanlineScrollEven[160][4]; // per-scanline BG0-3 scroll, even frames (start_scanline_wave_scroll)
 extern struct Vec16 gScanlineScrollOdd[160][4];  // per-scanline BG0-3 scroll, odd frames (start_scanline_wave_scroll)
 

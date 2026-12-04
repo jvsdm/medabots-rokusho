@@ -81,6 +81,7 @@ void save_screen_load_graphics(void) {
 }
 
 // The info panel: Medals and Medaparts owned, play time (h:mm), Robattles fought / won, money, player name.
+// Medaparts and hours grow to the left (SAVE_SCREEN_PARTS_DIGITS, PLAY_TIME_HOUR_DIGITS; constants/medaparts.h).
 // draw_number is called through a cast: this caller passes untruncated ints, the header has u8 / u16 params.
 void save_screen_draw_info(void) {
     s32 n;
@@ -97,9 +98,11 @@ void save_screen_draw_info(void) {
         if (gMedapartInventory[i * 2] != 0)
             n++;
     }
-    ((void (*)(s32, s32, s32, s32, s32, s32))draw_number)(n, 3, 9, 6, 11, BGCNT_SCREEN_BLOCK(REG_BG1CNT));
+    ((void (*)(s32, s32, s32, s32, s32, s32))draw_number)(n, SAVE_SCREEN_PARTS_DIGITS, 12 - SAVE_SCREEN_PARTS_DIGITS, 6, 11,
+                                                          BGCNT_SCREEN_BLOCK(REG_BG1CNT));
     n = gPlayerRecord.playTime / 3600;
-    ((void (*)(s32, s32, s32, s32, s32, s32))draw_number)(n / 60, 2, 7, 8, 12, BGCNT_SCREEN_BLOCK(REG_BG1CNT));
+    ((void (*)(s32, s32, s32, s32, s32, s32))draw_number)(n / 60, PLAY_TIME_HOUR_DIGITS, 9 - PLAY_TIME_HOUR_DIGITS, 8, 12,
+                                                          BGCNT_SCREEN_BLOCK(REG_BG1CNT));
     ((void (*)(s32, s32, s32, s32, s32, s32))draw_number)(n % 60, -2, 10, 8, 12, BGCNT_SCREEN_BLOCK(REG_BG1CNT));
     ((void (*)(s32, s32, s32, s32, s32, s32))draw_number)(gPlayerRecord.robattleCounts[1], 4, 3, 11, 13,
                                                           BGCNT_SCREEN_BLOCK(REG_BG1CNT));

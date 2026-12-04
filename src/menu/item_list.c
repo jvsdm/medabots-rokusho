@@ -123,7 +123,11 @@ void item_menu_set_cursor_pos(struct SpriteEntry *sprite) {
 void shop_build_sell_list(void) {
     u8 kind = gMenuWork->part_kind;
     s32 i, row;
+#if NUM_MEDABOTS > 252
+    u16 n; // a row per owned part id: more than 255 with more than 252 bots
+#else
     u8 n;
+#endif
     u32 *price;
     u8 *pd;
     {

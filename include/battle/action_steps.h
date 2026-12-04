@@ -20,5 +20,15 @@ u32 battle_message_show(u32 msg);        // steps the battle message msg (gBattl
 u32 miss_popup_run(void);                // the "MISS!!" popup above the acting Medabot, 1 when done
 void closeup_enter_run(void);
 void closeup_exit_run(void);
+#if EXP_OPTION_SCENE
+void attack_hit_field_run(void);     // SCENE OFF: attack_hit sem close-up (numero / quebra / MISS no campo)
+void reaction_field_run(void);       // SCENE OFF: so o contra-ataque
+void status_attack_field_run(void);  // SCENE OFF: so a logica do status
+void medaforce_hit_field_run(void);
+void medaforce_spiral_bolt_field_run(void);
+void medaforce_life_drain_heal_field_run(void);
+void recovery_heal_field_run(void);
+void repair_apply_field_run(void);
+#endif
 
 #endif // GUARD_BATTLE_ACTION_STEPS_H

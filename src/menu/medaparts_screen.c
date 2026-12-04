@@ -11,6 +11,18 @@
 #define MEDAPARTS_SPR_BLINK_TIMER 0x7 // trade choice cursor (sprite 4): blink frames, 0-30
 #define MEDAPARTS_SPR_CLOSE_STEP 0x9  // trade choice cursor: gMedapartTradeChoiceCloseSteps index
 
+// Medaparts list page (4 parts per page): 1 byte up to 256 pages, plus listTabHi above that
+#if MEDAPART_PAGE_LAST > 255
+#define PARTS_PAGE ((u32)gGameWork.listTab | ((u32)gGameWork.listTabHi << 8))
+// v e calculado uma vez so: v costuma ser PARTS_PAGE +/- 1, e reavaliado depois de gravar listTab dava o byte alto errado
+#define SET_PARTS_PAGE(v) do { u32 page_ = (v); gGameWork.listTab = page_; gGameWork.listTabHi = page_ >> 8; } while (0)
+#else
+#define PARTS_PAGE gGameWork.listTab
+#define SET_PARTS_PAGE(v) (gGameWork.listTab = (v))
+#endif
+// page number right-aligned at column 0xC (2 digits at 0xB in the original)
+#define PARTS_PAGE_X (0xD - MEDAPART_PAGE_DIGITS)
+
 static void medaparts_scroll_bg(void);
 static void medaparts_list_set_cursor_from_part(void);
 static void medaparts_list_draw_names(void);
@@ -95,7 +107,11 @@ void medaparts_list_load_gfx(void) {
     REG_DISPCNT |= 0x1F60;
     write_tilemap_rect(10, 2, 0x10, 0, gUiTilemaps[gGameWork.partSlot + 0x59], REG_BG0CNT, 0x200);
     medaparts_list_set_cursor_from_part();
-    draw_number_tall_bgcnt(gGameWork.listTab + 1, 0xB, 2, 2, REG_BG1CNT, 0x7360);
+    draw_number_tall_bgcnt(PARTS_PAGE + 1, PARTS_PAGE_X, 2, MEDAPART_PAGE_DIGITS, REG_BG1CNT, 0x7360);
+#if MEDAPART_PAGE_LAST != 29
+    // page total: the screen art has "/30" (120 bots); draw this build's count over it, left-aligned after the "/"
+    draw_number_tall_bgcnt(MEDAPART_PAGE_LAST + 1, 0xE, 2, MEDAPART_PAGE_LAST + 1 > 99 ? 3 : 2, REG_BG1CNT, 0x7360);
+#endif
     medaparts_list_draw_names();
     medaparts_list_draw_counts();
     medaparts_list_draw_equipped_counts();
@@ -670,7 +686,7 @@ static void medaparts_scroll_bg(void) {
 }
 
 static void medaparts_list_set_cursor_from_part(void) {
-    gGameWork.listTab = MEDAPARTS_SHOWN_ID / 4;
+    SET_PARTS_PAGE(MEDAPARTS_SHOWN_ID / 4);
     gGameWork.medalRow = MEDAPARTS_SHOWN_ID % 4;
 }
 
@@ -680,7 +696,7 @@ static void medaparts_list_draw_names(void) {
 
     disable_sprites(10, 60);
     for (i = 0; i < 4; i++) {
-        if (gMedapartInventory[gGameWork.partSlot * MEDAPART_INV_STRIDE + (page = gGameWork.listTab * 4) * 2 + i * 2]) {
+        if (gMedapartInventory[gGameWork.partSlot * MEDAPART_INV_STRIDE + (page = PARTS_PAGE * 4) * 2 + i * 2]) {
             copy_bytes_short((void *)gMedapartNames[0][(page + i) * 4 + gGameWork.partSlot], gGameWork.textBuf, 15);
             render_text_sprites_at(gGameWork.textBuf, i * 15 + 10, 11, i * 2 + 5, 10, 13, 1, 1);
         } else {
@@ -694,8 +710,8 @@ static void medaparts_list_draw_counts(void) {
     u32 i;
 
     for (i = 0; i < 4; i++) {
-        if (MEDAPART_INV(gGameWork.partSlot, gGameWork.listTab, i, 0))
-            draw_number_tall_bgcnt(MEDAPART_INV(gGameWork.partSlot, gGameWork.listTab, i, 0), 0x16, i * 2 + 5, 2,
+        if (MEDAPART_INV(gGameWork.partSlot, PARTS_PAGE, i, 0))
+            draw_number_tall_bgcnt(MEDAPART_INV(gGameWork.partSlot, PARTS_PAGE, i, 0), 0x16, i * 2 + 5, 2,
                                    REG_BG1CNT, 0x7360);
         else
             draw_number_tall_bgcnt(0, 0x16, i * 2 + 5, 2, REG_BG1CNT, 0x7360);
@@ -708,8 +724,8 @@ static void medaparts_list_draw_equipped_counts(void) {
     u32 i;
 
     for (i = 0; i < 4; i++) {
-        if (MEDAPART_INV(gGameWork.partSlot, gGameWork.listTab, i, 1))
-            draw_number_tall_bgcnt(MEDAPART_INV(gGameWork.partSlot, gGameWork.listTab, i, 1), 0x19, i * 2 + 5, 1,
+        if (MEDAPART_INV(gGameWork.partSlot, PARTS_PAGE, i, 1))
+            draw_number_tall_bgcnt(MEDAPART_INV(gGameWork.partSlot, PARTS_PAGE, i, 1), 0x19, i * 2 + 5, 1,
                                    REG_BG1CNT, 0x6360);
         else
             draw_number_tall_bgcnt(0, 0x19, i * 2 + 5, 1, REG_BG1CNT, 0x6360);
@@ -721,7 +737,7 @@ static void medaparts_list_draw_part_icons(void) {
     u32 page;
 
     for (i = 0; i < 4; i++) {
-        if (gMedapartInventory[gGameWork.partSlot * MEDAPART_INV_STRIDE + (page = gGameWork.listTab * 4) * 2 + i * 2]) {
+        if (gMedapartInventory[gGameWork.partSlot * MEDAPART_INV_STRIDE + (page = PARTS_PAGE * 4) * 2 + i * 2]) {
             load_part_data(page + i, gGameWork.partSlot, &gGameWork.partAbility);
             if (gGameWork.partGender)
                 draw_tile_block(2, 2, 0x1B, i * 2 + 5, REG_BG1CNT, 0xA354);
@@ -742,7 +758,11 @@ static void medaparts_list_init_page_arrows(void) {
     gSpriteEntries[1].frame_table = 0;
     gSpriteEntries[1].order = 0x80;
     gSpriteEntries[2].flags = SPRITE_FLAG_ENABLED | SPRITE_FLAG_VISIBLE | SPRITE_PRIORITY(2) | SPRITE_FLAG_PART_PALETTE;
+#if MEDAPART_PAGE_LAST + 1 > 99
+    gSpriteEntries[2].x = 0x8C + 2; // total de paginas com 3 digitos: a seta direita fica longe do ultimo digito
+#else
     gSpriteEntries[2].x = 0x8C;
+#endif
     gSpriteEntries[2].y = 0x18;
     gSpriteEntries[2].frame = 0x303;
     gSpriteEntries[2].palette = 14;
@@ -789,7 +809,7 @@ static u32 medaparts_list_row_input(void) {
         ret = 0;
     } else {
         play_sound_effect(2);
-        MEDAPARTS_SHOWN_ID = gGameWork.listTab * 4 + gGameWork.medalRow;
+        MEDAPARTS_SHOWN_ID = PARTS_PAGE * 4 + gGameWork.medalRow;
         medaparts_list_init_cursor();
         medapart_draw_sprite();
         ret = 1;
@@ -800,6 +820,12 @@ static u32 medaparts_list_row_input(void) {
 static u32 medaparts_list_page_input(void) {
     u32 ret;
 
+#if MEDAPART_PAGE_LAST > 255
+    if (KEYS_LO(gRepeatKeys) & DPAD_LEFT)
+        SET_PARTS_PAGE(PARTS_PAGE == 0 ? MEDAPART_PAGE_LAST : PARTS_PAGE - 1);
+    if (KEYS_LO(gRepeatKeys) & DPAD_RIGHT)
+        SET_PARTS_PAGE(PARTS_PAGE == MEDAPART_PAGE_LAST ? 0 : PARTS_PAGE + 1);
+#else
     if (KEYS_LO(gRepeatKeys) & DPAD_LEFT) {
         if (gGameWork.listTab == 0)
             gGameWork.listTab = MEDAPART_PAGE_LAST;
@@ -812,12 +838,13 @@ static u32 medaparts_list_page_input(void) {
         else
             gGameWork.listTab++;
     }
+#endif
     if (!(KEYS_LO(gRepeatKeys) & (DPAD_RIGHT | DPAD_LEFT))) {
         ret = 0;
     } else {
         play_sound_effect(2);
-        MEDAPARTS_SHOWN_ID = gGameWork.listTab * 4 + gGameWork.medalRow;
-        draw_number_tall_bgcnt(gGameWork.listTab + 1, 0xB, 2, 2, REG_BG1CNT, 0x7360);
+        MEDAPARTS_SHOWN_ID = PARTS_PAGE * 4 + gGameWork.medalRow;
+        draw_number_tall_bgcnt(PARTS_PAGE + 1, PARTS_PAGE_X, 2, MEDAPART_PAGE_DIGITS, REG_BG1CNT, 0x7360);
         medaparts_list_draw_names();
         medaparts_list_draw_counts();
         medaparts_list_draw_equipped_counts();
@@ -847,7 +874,7 @@ static u32 medaparts_list_kind_input(void) {
         ret = 0;
     } else {
         play_sound_effect(2);
-        MEDAPARTS_SHOWN_ID = gGameWork.listTab * 4 + gGameWork.medalRow;
+        MEDAPARTS_SHOWN_ID = PARTS_PAGE * 4 + gGameWork.medalRow;
         write_tilemap_rect(10, 2, 0x10, 0, gUiTilemaps[gGameWork.partSlot + 0x59], REG_BG0CNT, 0x200);
         medaparts_list_draw_names();
         medaparts_list_draw_counts();
@@ -865,7 +892,7 @@ static void medaparts_list_load_part_sprite(void) {
     u8 *slot_buf;
     u32 fill;
 
-    MEDAPARTS_SHOWN_ID = gGameWork.listTab * 4 + gGameWork.medalRow;
+    MEDAPARTS_SHOWN_ID = PARTS_PAGE * 4 + gGameWork.medalRow;
     obj = (struct SpriteTree *)SPRITE_TREE_ADDR;
     mem_fill8((u8 *)obj, 0xD0, 0);
     oam_buf = (u8 *)SPRITE_TREE_OAMS_ADDR(0);

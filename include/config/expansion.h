@@ -56,6 +56,13 @@
 #define EXP_ENCOUNTER_EXTRA 0
 #endif
 
+// Big save (pc/research/PLANO_SAVE_FLASH.md): the save no longer depends on the bot count. Step 1: in the save
+// image the bare Tinpet is always SAVE_TINPET_ID / + 1 (2000 / 2001); in RAM and in the part tables it stays
+// MEDAPART_BARE_TINPET (N / N + 1), translated by serialize_save_data / load_save_data. Needs 16-bit part ids.
+#ifndef EXP_BIG_SAVE
+#define EXP_BIG_SAVE 0
+#endif
+
 #if EXP_CUSTOM_MOLDS && !EXP_NAVI_SPRITES
 #error "EXP_CUSTOM_MOLDS needs EXP_NAVI_SPRITES (per-entry mold lookup and the true mirror on side 1)"
 #endif
@@ -75,6 +82,18 @@
 // Title: "Expanded Version" instead of "Rokusho Version" (art/title/expanded_version.png, tools/decomp_expand.py).
 #ifndef EXP_TITLE_EXPANDED
 #define EXP_TITLE_EXPANDED 0
+#endif
+
+// Options: 4th row SCENE ON / OFF (art/title/options_panel.png, drawn over the original panel by
+// tools/decomp_expand.py; rows every 2 tiles). OFF = Robattle without the close-up: a close-up with only the normal hit
+// ops (battle/action_script.c closeup_can_skip) is played on the field instead (damage number over the target, MISS,
+// part break), like trap hits and Side Bolt. Saved in SaveData.flags bit 6 (0 = ON, also in old saves). Never in link.
+#ifndef EXP_OPTION_SCENE
+#define EXP_OPTION_SCENE 0
+#endif
+
+#if EXP_BIG_SAVE && NUM_MEDABOTS <= 252
+#error "EXP_BIG_SAVE needs 16-bit part ids (NUM_MEDABOTS > 252)"
 #endif
 
 #endif // GUARD_CONFIG_EXPANSION_H

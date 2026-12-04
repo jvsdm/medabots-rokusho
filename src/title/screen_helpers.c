@@ -78,13 +78,13 @@ none:
 // Blinks the up / down arrow sprites (104 / 105) of a 4-row list while it can scroll that way.
 void update_list_scroll_arrows(void) {
     if (gMenuWork->list_count > 4) {
-        if ((*(u8 *)LIST_SCROLL_TOP_ADDR) == 0)
+        if (LIST_SCROLL_TOP == 0)
             gSpriteEntries[104].flags &= (u16)~SPRITE_FLAG_VISIBLE;
         else if (gFrameCounter & 8)
             gSpriteEntries[104].flags |= SPRITE_FLAG_VISIBLE;
         else
             gSpriteEntries[104].flags &= (u16)~SPRITE_FLAG_VISIBLE;
-        if ((*(u8 *)LIST_SCROLL_TOP_ADDR) + 3 == gMenuWork->list_count - 1)
+        if (LIST_SCROLL_TOP + 3 == gMenuWork->list_count - 1)
             gSpriteEntries[105].flags &= (u16)~SPRITE_FLAG_VISIBLE;
         else if (gFrameCounter & 8)
             gSpriteEntries[105].flags |= SPRITE_FLAG_VISIBLE;

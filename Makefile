@@ -78,6 +78,7 @@ $(ELF): ld_script.ld symbols.ld $(OBJS)
 
 $(ROM): $(ELF)
 	$(OBJCOPY) -O binary $< $@
+	$(if $(findstring -DEXP_BIG_SAVE=1,$(CPPFLAGS)),python3 tools/scripts/save_type_flash.py $@)
 
 # Shifted build: SHIFT bytes of padding after crt0 move all game code and data. A ROM address
 # hardcoded anywhere breaks it; the walkthrough tests run on it. build/shifted.sym lists the symbols.

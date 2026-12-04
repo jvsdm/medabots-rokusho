@@ -6,6 +6,62 @@
 #include "global.h"
 #include "constants/battle_seq_sprites.h"
 
+#if EXP_OPTION_SCENE
+// Opcao SCENE OFF (gSaveStatus.sceneOff, opcoes do titulo): um close-up que so tem passos conhecidos (animacao,
+// reacao, dano, acerto, status, cura, reparo, Medaforces de dano e Life Drain) vira o golpe no campo (action_steps.c:
+// *_field_run); um close-up com outro passo segue com a animacao. Nunca em batalha por cabo (os dois GBAs andam juntos).
+// unusedFC (so zerado por skill_anim_start, que nao roda com o close-up pulado) marca o close-up pulado.
+#define SCENE_SKIPPED gBattleWork.unusedFC
+
+static u32 closeup_can_skip(void) {
+    const u8 *script = gActionScripts[gBattleWork.actorSkill];
+    u32 pc = gBattleWork.scriptOffset;
+    u32 end = pc + 0x100;
+
+    if (!gSaveStatus.sceneOff || gLinkMultiplayerActive != 0)
+        return 0;
+    pc += 1 + gActionScriptOperandCounts[script[pc]];
+    while (pc < end) {
+        u32 op = script[pc];
+
+        if (op > 0x7F) {
+            pc++;
+            continue;
+        }
+        switch (op) {
+        case 0x20: // closeup_exit
+            return 1;
+        case 0x03: // branch_on_result
+        case 0x1B: // skill_anim_start
+        case 0x1C: // skill_anim_run
+        case 0x1D: // set_damage
+        case 0x1E: // attack_hit
+        case 0x1F: // status_attack
+        case 0x22: // reaction
+        case 0x26: // recovery_heal
+        case 0x28: // repair_apply
+        case 0x40: // medaforce_spiral_bolt
+        case 0x44: // medaforce_hit
+        case 0x47: // target_self
+        case 0x48: // medaforce_life_drain_heal
+            break;
+        default:
+            return 0;
+        }
+        pc += 1 + gActionScriptOperandCounts[op];
+    }
+    return 0;
+}
+
+static u32 scene_skip_op(void) {
+    if (!SCENE_SKIPPED)
+        return 0;
+    battle_script_advance();
+    gBattleWork.runNextStep = 1;
+    return 1;
+}
+#endif
+
 // Runs the acting Medabot's action script (gActionScripts[gBattleWork.actorSkill]): commands < 0x80 go to
 // gActionScriptCommands, others are skipped; a command sets runNextStep to run the next one in the same frame.
 void battle_run_action_script(void) {
@@ -325,6 +381,12 @@ void script_op_announce_action(void) {
 }
 
 void script_op_closeup_enter(void) {
+#if EXP_OPTION_SCENE
+    if (gBattleWork.step == 0)
+        SCENE_SKIPPED = closeup_can_skip();
+    if (scene_skip_op())
+        return;
+#endif
     gGameWork.inCloseup = 1;
     closeup_enter_run();
     if (gBattleWork.stepDone)
@@ -332,6 +394,10 @@ void script_op_closeup_enter(void) {
 }
 
 void script_op_skill_anim_start(void) {
+#if EXP_OPTION_SCENE
+    if (scene_skip_op())
+        return;
+#endif
     init_battle_scene_backgrounds();
     closeup_left_pose_step();
     closeup_right_pose_step();
@@ -366,6 +432,10 @@ void script_op_skill_anim_start(void) {
 }
 
 void script_op_skill_anim_run(void) {
+#if EXP_OPTION_SCENE
+    if (scene_skip_op())
+        return;
+#endif
     init_battle_scene_backgrounds();
     gBattleWork.closeupLeftPoseDone = closeup_left_pose_step();
     gBattleWork.closeupRightPoseDone = closeup_right_pose_step();
@@ -378,6 +448,14 @@ void script_op_skill_anim_run(void) {
 }
 
 void script_op_set_damage(void) {
+#if EXP_OPTION_SCENE
+    if (SCENE_SKIPPED) {
+        gBattleWork.damagePart = gBattleWork.targetPart;
+        battle_set_damage_vs_armor(gBattleWork.target, gBattleWork.damagePart, gBattleWork.amount);
+        scene_skip_op();
+        return;
+    }
+#endif
     init_battle_scene_backgrounds();
     gBattleWork.closeupLeftPoseDone = closeup_left_pose_step();
     gBattleWork.closeupRightPoseDone = closeup_right_pose_step();
@@ -387,6 +465,14 @@ void script_op_set_damage(void) {
 }
 
 void script_op_attack_hit(void) {
+#if EXP_OPTION_SCENE
+    if (SCENE_SKIPPED) {
+        attack_hit_field_run();
+        if (gBattleWork.stepDone)
+            battle_script_advance();
+        return;
+    }
+#endif
     init_battle_scene_backgrounds();
     gBattleWork.closeupLeftPoseDone = closeup_left_pose_step();
     gBattleWork.closeupRightPoseDone = closeup_right_pose_step();
@@ -396,6 +482,14 @@ void script_op_attack_hit(void) {
 }
 
 void script_op_status_attack(void) {
+#if EXP_OPTION_SCENE
+    if (SCENE_SKIPPED) {
+        status_attack_field_run();
+        if (gBattleWork.stepDone)
+            battle_script_advance();
+        return;
+    }
+#endif
     init_battle_scene_backgrounds();
     gBattleWork.closeupLeftPoseDone = closeup_left_pose_step();
     gBattleWork.closeupRightPoseDone = closeup_right_pose_step();
@@ -405,6 +499,12 @@ void script_op_status_attack(void) {
 }
 
 void script_op_closeup_exit(void) {
+#if EXP_OPTION_SCENE
+    if (scene_skip_op()) {
+        SCENE_SKIPPED = 0;
+        return;
+    }
+#endif
     closeup_exit_run();
     if (gBattleWork.stepDone) {
         gGameWork.inCloseup = 0;
@@ -419,6 +519,14 @@ void script_op_bot_defeat(void) {
 }
 
 void script_op_reaction(void) {
+#if EXP_OPTION_SCENE
+    if (SCENE_SKIPPED) {
+        reaction_field_run();
+        if (gBattleWork.stepDone)
+            battle_script_advance();
+        return;
+    }
+#endif
     init_battle_scene_backgrounds();
     gBattleWork.closeupLeftPoseDone = closeup_left_pose_step();
     gBattleWork.closeupRightPoseDone = closeup_right_pose_step();
@@ -446,6 +554,14 @@ void script_op_recovery(void) {
 }
 
 void script_op_recovery_heal(void) {
+#if EXP_OPTION_SCENE
+    if (SCENE_SKIPPED) {
+        recovery_heal_field_run();
+        if (gBattleWork.stepDone)
+            battle_script_advance();
+        return;
+    }
+#endif
     init_battle_scene_backgrounds();
     gBattleWork.closeupLeftPoseDone = closeup_left_pose_step();
     gBattleWork.closeupRightPoseDone = closeup_right_pose_step();
@@ -461,6 +577,14 @@ void script_op_repair(void) {
 }
 
 void script_op_repair_apply(void) {
+#if EXP_OPTION_SCENE
+    if (SCENE_SKIPPED) {
+        repair_apply_field_run();
+        if (gBattleWork.stepDone)
+            battle_script_advance();
+        return;
+    }
+#endif
     init_battle_scene_backgrounds();
     gBattleWork.closeupLeftPoseDone = closeup_left_pose_step();
     gBattleWork.closeupRightPoseDone = closeup_right_pose_step();
@@ -617,6 +741,14 @@ void script_op_change(void) {
 
 // Opcode 0x40: Spiral Bolt (Medaforce 0), damage to all four parts of the target.
 void script_op_medaforce_spiral_bolt(void) {
+#if EXP_OPTION_SCENE
+    if (SCENE_SKIPPED) {
+        medaforce_spiral_bolt_field_run();
+        if (gBattleWork.stepDone)
+            battle_script_advance();
+        return;
+    }
+#endif
     init_battle_scene_backgrounds();
     gBattleWork.closeupLeftPoseDone = closeup_left_pose_step();
     gBattleWork.closeupRightPoseDone = closeup_right_pose_step();
@@ -663,6 +795,14 @@ void script_op_damage_add_shoot_parts(void) {
 // Opcode 0x44: the shared Medaforce hit on one part (Ultra Shot, Damage Ball, Life Drain, Shrapnel Attack,
 // Unbreakable Will, Structureless, Dice Attack, Type Crash).
 void script_op_medaforce_hit(void) {
+#if EXP_OPTION_SCENE
+    if (SCENE_SKIPPED) {
+        medaforce_hit_field_run();
+        if (gBattleWork.stepDone)
+            battle_script_advance();
+        return;
+    }
+#endif
     init_battle_scene_backgrounds();
     gBattleWork.closeupLeftPoseDone = closeup_left_pose_step();
     gBattleWork.closeupRightPoseDone = closeup_right_pose_step();
@@ -689,9 +829,14 @@ void script_op_damage_from_armor_lost(void) {
 
 // Opcode 0x47: guess: the actor targets itself (old target in swapBot) and the close-up sides swap.
 void script_op_target_self(void) {
-    init_battle_scene_backgrounds();
-    gBattleWork.closeupLeftPoseDone = closeup_left_pose_step();
-    gBattleWork.closeupRightPoseDone = closeup_right_pose_step();
+#if EXP_OPTION_SCENE
+    if (!SCENE_SKIPPED)
+#endif
+    {
+        init_battle_scene_backgrounds();
+        gBattleWork.closeupLeftPoseDone = closeup_left_pose_step();
+        gBattleWork.closeupRightPoseDone = closeup_right_pose_step();
+    }
     gBattleWork.reactionFlags = 3;
     gBattleBots[gBattleWork.actor].targetBot = gBattleWork.actor + 1;
     gBattleWork.swapBot = gBattleWork.target;
@@ -713,6 +858,14 @@ void script_op_target_self(void) {
 
 // Opcode 0x48: Life Drain (Medaforce 0x14) heals the actor's most damaged part.
 void script_op_medaforce_life_drain_heal(void) {
+#if EXP_OPTION_SCENE
+    if (SCENE_SKIPPED) {
+        medaforce_life_drain_heal_field_run();
+        if (gBattleWork.stepDone)
+            battle_script_advance();
+        return;
+    }
+#endif
     init_battle_scene_backgrounds();
     gBattleWork.closeupLeftPoseDone = closeup_left_pose_step();
     gBattleWork.closeupRightPoseDone = closeup_right_pose_step();

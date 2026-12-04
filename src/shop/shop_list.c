@@ -4,6 +4,18 @@
 #include "global.h"
 #include "constants/sprites.h"
 
+// Shop cart (variables.h SHOP_CART_ADDR): CART_BYTES[row] = quantity, CART_TOP = first visible row of the list.
+// Up to 252 bots these are the original expressions; above, the cart may have moved and the first row is a u16.
+#if NUM_MEDABOTS > 252
+#define CART_BYTES ((u8 *)SHOP_CART_ADDR)
+#define CART_TOP(buf) gListScrollTop
+typedef u16 shop_idx_t;
+#else
+#define CART_BYTES ((u8 *)LIST_WORK_BUFFER_ADDR)
+#define CART_TOP(buf) (buf)[MEDAPART_COUNT]
+typedef u8 shop_idx_t;
+#endif
+
 static inline void *vram_at(u32 off) {
     return (void *)(BG_CHAR_ADDR(1) + off);
 }
@@ -110,7 +122,7 @@ void shop_list_init(void) {
     }
     gMenuWork->total = 0;
     for (i = 0; i < gMenuWork->list_count; i++)
-        gMenuWork->total += ((u8 *)LIST_WORK_BUFFER_ADDR)[i] * ((u32 *)(MENU_LIST_ADDR + 4))[i * 2];
+        gMenuWork->total += CART_BYTES[i] * ((u32 *)(MENU_LIST_ADDR + 4))[i * 2];
     if (gMenuWork->cursor)
         gMenuWork->total /= 2;
     if (gMenuWork->total > 99999)
@@ -131,18 +143,18 @@ void enable_obj_layer_and_load_palette(void) {
     gGameWork.stepCounter = 0;
     render_battle_medapart_list(gMenuWork->cursor);
     if (gMenuWork->list_count != 0) {
-        u8 *buf = (u8 *)LIST_WORK_BUFFER_ADDR;
-        draw_number_tall(buf[buf[MEDAPART_COUNT]], 2, 0x1B, 10, 6, BGCNT_SCREEN_BLOCK(REG_BG1CNT));
+        u8 *buf = CART_BYTES;
+        draw_number_tall(buf[CART_TOP(buf)], 2, 0x1B, 10, 6, BGCNT_SCREEN_BLOCK(REG_BG1CNT));
         gSpriteEntries[8].flags |= SPRITE_FLAG_VISIBLE;
     }
     if (gMenuWork->list_count > 1)
-        draw_number_tall(((u8 *)LIST_WORK_BUFFER_ADDR)[gListScrollTop + 1], 2, 0x1B, 12, 6,
+        draw_number_tall(CART_BYTES[gListScrollTop + 1], 2, 0x1B, 12, 6,
                          BGCNT_SCREEN_BLOCK(REG_BG1CNT));
     if (gMenuWork->list_count > 2)
-        draw_number_tall(((u8 *)LIST_WORK_BUFFER_ADDR)[gListScrollTop + 2], 2, 0x1B, 14, 6,
+        draw_number_tall(CART_BYTES[gListScrollTop + 2], 2, 0x1B, 14, 6,
                          BGCNT_SCREEN_BLOCK(REG_BG1CNT));
     if (gMenuWork->list_count > 3)
-        draw_number_tall(((u8 *)LIST_WORK_BUFFER_ADDR)[gListScrollTop + 3], 2, 0x1B, 16, 6,
+        draw_number_tall(CART_BYTES[gListScrollTop + 3], 2, 0x1B, 16, 6,
                          BGCNT_SCREEN_BLOCK(REG_BG1CNT));
     gGameSubState++;
 }
@@ -162,16 +174,20 @@ void shop_list_fade_in(void) {
     }
 }
 
+#if NUM_MEDABOTS > 252
+#define CART CART_BYTES
+#else
 #define CART gListWorkBuffer
+#endif
 #define SHOP ((struct ShopSellEntry *)MENU_LIST_ADDR)
 #define PRICE ((u32 *)(MENU_LIST_ADDR + 4))
 
 static inline u32 cart_cost(s32 i) {
-    return ((u8 *)LIST_WORK_BUFFER_ADDR)[i] * PRICE[i * 2];
+    return CART_BYTES[i] * PRICE[i * 2];
 }
 
 void shop_purchase_menu_handler(void) {
-    u8 idx;
+    shop_idx_t idx;
     medapart_idx_t i;
 
     sprite_bob_x(8, gFrameCounter, 4);
@@ -211,7 +227,7 @@ void shop_purchase_menu_handler(void) {
         if (gFrameCounter & 8) {
             struct ShopSellEntry *list = SHOP;
 
-            idx = gMenuWork->list_cursor + CART[MEDAPART_COUNT];
+            idx = gMenuWork->list_cursor + CART_TOP(CART);
             if (CART[idx] != 0)
                 gSpriteEntries[11].flags |= SPRITE_FLAG_VISIBLE;
             if (list[idx].count > CART[idx])
@@ -253,17 +269,17 @@ void shop_purchase_menu_handler(void) {
 
     if (KEYS_LO(gRepeatKeys) & DPAD_RIGHT) {
         struct MenuWork *menu = gMenuWork;
-        u8 *buf = (u8 *)LIST_WORK_BUFFER_ADDR;
+        u8 *buf = CART_BYTES;
         struct ShopSellEntry *list = SHOP;
 
-        idx = menu->list_cursor + buf[MEDAPART_COUNT];
+        idx = menu->list_cursor + CART_TOP(buf);
         if (menu->cursor == 0) {
             u32 *money = &gPlayerRecord.money;
-            u32 total = buf[buf[MEDAPART_COUNT]] * PRICE[buf[MEDAPART_COUNT] * 2];
+            u32 total = buf[CART_TOP(buf)] * PRICE[CART_TOP(buf) * 2];
 
-            total += cart_cost(buf[MEDAPART_COUNT] + 1);
-            total += cart_cost(buf[MEDAPART_COUNT] + 2);
-            total += cart_cost(buf[MEDAPART_COUNT] + 3);
+            total += cart_cost(CART_TOP(buf) + 1);
+            total += cart_cost(CART_TOP(buf) + 2);
+            total += cart_cost(CART_TOP(buf) + 3);
             if (*money >= total + PRICE[idx * 2] && list[idx].count + buf[idx] <= 0x62) {
                 buf[idx]++;
                 goto changed;
@@ -274,7 +290,7 @@ void shop_purchase_menu_handler(void) {
         }
     }
     if (KEYS_LO(gRepeatKeys) & DPAD_LEFT) {
-        idx = gMenuWork->list_cursor + CART[MEDAPART_COUNT];
+        idx = gMenuWork->list_cursor + CART_TOP(CART);
         if (CART[idx] != 0) {
             CART[idx]--;
             goto changed;
@@ -313,15 +329,15 @@ cursor:
 changed:
     play_sound_effect(2);
     if (gMenuWork->list_count != 0)
-        draw_number_tall(CART[CART[MEDAPART_COUNT]], 2, 0x1B, 0xA, 6, BGCNT_SCREEN_BLOCK(REG_BG1CNT));
+        draw_number_tall(CART[CART_TOP(CART)], 2, 0x1B, 0xA, 6, BGCNT_SCREEN_BLOCK(REG_BG1CNT));
     if (gMenuWork->list_count > 1)
-        draw_number_tall(((u8 *)LIST_WORK_BUFFER_ADDR)[gListScrollTop + 1], 2, 0x1B, 0xC, 6,
+        draw_number_tall(CART_BYTES[gListScrollTop + 1], 2, 0x1B, 0xC, 6,
                          BGCNT_SCREEN_BLOCK(REG_BG1CNT));
     if (gMenuWork->list_count > 2)
-        draw_number_tall(((u8 *)LIST_WORK_BUFFER_ADDR)[gListScrollTop + 2], 2, 0x1B, 0xE, 6,
+        draw_number_tall(CART_BYTES[gListScrollTop + 2], 2, 0x1B, 0xE, 6,
                          BGCNT_SCREEN_BLOCK(REG_BG1CNT));
     if (gMenuWork->list_count > 3)
-        draw_number_tall(((u8 *)LIST_WORK_BUFFER_ADDR)[gListScrollTop + 3], 2, 0x1B, 0x10, 6,
+        draw_number_tall(CART_BYTES[gListScrollTop + 3], 2, 0x1B, 0x10, 6,
                          BGCNT_SCREEN_BLOCK(REG_BG1CNT));
     gMenuWork->total = 0;
     for (i = 0; i < MEDAPART_COUNT; i++) {
@@ -392,7 +408,7 @@ void shop_complete_transaction(void) {
                 u8 *inv = gMedapartInventory;
                 struct ShopSellEntry *list = (struct ShopSellEntry *)MENU_LIST_ADDR;
                 u8 *count_ptr = &inv[list[i].id * 2 + gMenuWork->part_kind * MEDAPART_INV_STRIDE];
-                *count_ptr += ((u8 *)LIST_WORK_BUFFER_ADDR)[i];
+                *count_ptr += CART_BYTES[i];
             }
         } else {
             u32 money = gPlayerRecord.money + gMenuWork->total;
@@ -405,7 +421,7 @@ void shop_complete_transaction(void) {
                 u8 *inv = gMedapartInventory;
                 struct ShopSellEntry *list = (struct ShopSellEntry *)MENU_LIST_ADDR;
                 u8 *count_ptr = &inv[list[i].id * 2 + gMenuWork->part_kind * MEDAPART_INV_STRIDE];
-                *count_ptr -= ((u8 *)LIST_WORK_BUFFER_ADDR)[i];
+                *count_ptr -= CART_BYTES[i];
             }
         }
         disable_sprites(0, 7);

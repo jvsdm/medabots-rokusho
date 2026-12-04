@@ -2210,3 +2210,574 @@ void destroy_check(void) {
         gBattleWork.stepResult = 1;
     }
 }
+
+#if EXP_OPTION_SCENE
+// Opcao SCENE OFF (EXP_OPTION_SCENE): o golpe sem close-up. attack_hit / reaction / status_attack rodam pelos mesmos
+// indices das tabelas originais (gAttackHitSteps etc.), com a logica original (dreno, quebra, derrota, dano que passa
+// para outra peca, absorcao, contra-ataque, status) e o visual do campo no lugar do close-up: numero de dano sobre o
+// alvo como na armadilha (trap_hit_damage_popup_*), anel + faiscas na peca quebrada (trap_hit_break_*), MISS sobre o
+// alvo (miss_popup_*). Os passos so visuais pulam para o proximo passo de logica.
+
+static void scene_next(void) {
+    gBattleWork.step++;
+}
+
+static void scene_end(void) {
+    gBattleWork.stepDone = 1;
+}
+
+static void scene_goto_6(void) {
+    gBattleWork.step = 6;
+}
+
+static void scene_goto_13(void) {
+    gBattleWork.step = 13;
+}
+
+static void scene_goto_36(void) {
+    gBattleWork.step = 36;
+}
+
+static void scene_goto_59(void) {
+    gBattleWork.step = 59;
+}
+
+static void scene_goto_65(void) {
+    gBattleWork.step = 65;
+}
+
+static void scene_goto_77(void) {
+    gBattleWork.step = 77;
+}
+
+static void scene_goto_51(void) {
+    gBattleWork.step = 51;
+}
+
+// passo 7 (marcador da peca): o Destroy quebra a peca aqui (attack_hit_part_marker_spawn); depois, o numero
+static void scene_part_marker(void) {
+    if (gBattleBots[gBattleWork.actor].parts[gBattleWork.actorPart].data[1] == SKILL_DESTROY)
+        battle_set_damage_break_part(gBattleWork.target, gBattleWork.targetPart);
+    gBattleWork.step = 13;
+}
+
+static void scene_popup_init(u32 type) {
+    set_display_digit_type(&gGameWork.partAbility, gBattleWork.appliedAmount, type);
+    battle_number_popup_init_slot(&gGameWork.partAbility, gBattleWork.target, 0x21);
+    play_sound_effect(0x5B);
+    gGameWork.stepCounter = 0;
+    gBattleWork.step++;
+}
+
+static void scene_damage_popup_init(void) {
+    scene_popup_init(1);
+}
+
+static void scene_heal_popup_init(void) {
+    scene_popup_init(0);
+}
+
+static void scene_popup_wait(void) {
+    battle_popup_update_slot(&gGameWork.partAbility, gBattleWork.target, 0x21);
+    gGameWork.stepCounter++;
+    if (gGameWork.skipBotSetup == 0 && (KEYS_LO(gRepeatKeys) & A_BUTTON) && gGameWork.stepCounter > 0x20)
+        gGameWork.stepCounter = 0x50;
+    if (gGameWork.stepCounter >= 0x50) {
+        clear_battle_sprite_slot(gBattleWork.target * 4 + 0x21, 4);
+        gBattleWork.step++;
+    }
+}
+
+static void scene_drain_armor(void) {
+    while (!armor_drain_step(&gBattleWork.appliedAmount, gBattleWork.target, gBattleWork.targetPart))
+        ;
+    gBattleWork.step++;
+}
+
+static void scene_heal_armor(void) {
+    while (!armor_heal_step(&gBattleWork.appliedAmount, gBattleWork.target, gBattleWork.targetPart))
+        ;
+    gBattleWork.step++;
+}
+
+static struct SpriteEntry *scene_target_part_sprite(void) {
+    return &gSpriteEntries[BOT_SPRITE_HEAD(gBattleWork.target) + gBattleWork.targetPart];
+}
+
+// passos 22-25: a quebra no campo (trap_hit_break_cursor_* / trap_hit_break_burst_*), depois o redesenho dos bots
+static void scene_break_ring_init(void) {
+    play_sound_effect(0x3B);
+    lz_decompress_dispatch(gBreakRingTiles, (void *)(OBJ_VRAM0 + 0x4800));
+    CpuFastSet(gBreakRingPalette, (void *)0x050002E0, 8);
+    staggered_sprites_spawn(0x21, scene_target_part_sprite()->x, scene_target_part_sprite()->y, 4);
+    gBattleWork.step++;
+}
+
+static void scene_break_ring_wait(void) {
+    if (staggered_sprites_update(0x21, 4))
+        gBattleWork.step++;
+}
+
+static void scene_break_burst_init(void) {
+    lz_decompress_dispatch(gHitSparksTiles, (void *)(OBJ_VRAM0 + 0x4800));
+    CpuFastSet(gHitSparksPalette, (void *)0x050002E0, 8);
+    gSpriteEntries[0x21].flags = SPRITE_FLAG_ENABLED | SPRITE_FLAG_VISIBLE | SPRITE_FLAG_PART_PALETTE;
+    gSpriteEntries[0x21].frame_table = 0;
+    gSpriteEntries[0x21].x = scene_target_part_sprite()->x;
+    gSpriteEntries[0x21].y = scene_target_part_sprite()->y;
+    gSpriteEntries[0x21].palette = 7;
+    gSpriteEntries[0x21].order = 0xF0;
+    battle_sprite_anim_init(gBattleSpriteAnimScripts[0x22], 0x21);
+    gBattleWork.step++;
+}
+
+static void scene_break_burst_wait(void) {
+    process_sprite_anim_commands(gBattleSpriteAnimScripts[0x22], 0x21);
+    if (gSpriteEntries[0x21].work[SPR_CMD_STATE] == SPR_CMD_ENDED) {
+        clear_battle_sprite_slot(0x21, 1);
+        load_all_bot_part_sprites();
+        iterate_bots_setup_battle_sprites();
+        gBattleWork.step++;
+    }
+}
+
+// passos 40-42: MISS sobre o alvo (miss_popup_*, que o poe sobre quem age)
+static void scene_miss_spawn(void) {
+    struct SpriteEntry *legs = &gSpriteEntries[BOT_SPRITE_LEGS(gBattleWork.target)];
+
+    lz_decompress_dispatch(gMissPopupTiles, (void *)(OBJ_VRAM0 + 0x4E00));
+    CpuFastSet(gMissPopupPalette, (void *)0x050002C0, 8);
+    gSpriteEntries[3].flags = SPRITE_FLAG_ENABLED | SPRITE_FLAG_VISIBLE | SPRITE_FLAG_PART_PALETTE;
+    gSpriteEntries[3].frame_table = 0;
+    gSpriteEntries[3].x = legs->x;
+    gSpriteEntries[3].y = legs->y - 12;
+    gSpriteEntries[3].palette = 6;
+    gSpriteEntries[3].frame = 0xA11;
+    gSpriteEntries[3].order = 0x81;
+    play_sound_effect(0x2F);
+    gGameWork.stepCounter = 0;
+    gBattleWork.step++;
+}
+
+static void scene_miss_drop(void) {
+    if (gFrameCounter & 1) {
+        gSpriteEntries[3].y++;
+        if (gSpriteEntries[3].y == gSpriteEntries[BOT_SPRITE_LEGS(gBattleWork.target)].y + 4)
+            gBattleWork.step++;
+    }
+}
+
+static void scene_miss_wait(void) {
+    gGameWork.stepCounter++;
+    if (gGameWork.skipBotSetup == 0 && (KEYS_LO(gRepeatKeys) & A_BUTTON))
+        gGameWork.stepCounter = 40;
+    if (gGameWork.stepCounter >= 40) {
+        clear_battle_sprite_slot(3, 1);
+        gBattleWork.step++;
+    }
+}
+
+static const Func sSceneAttackHitSteps[80] = {
+    scene_next,                        // 0 painel de armadura do close-up
+    attack_hit_branch,                 // 1
+    attack_hit_check_critical,         // 2
+    scene_goto_6,                      // 3-5 "critico"
+    scene_goto_6,
+    scene_goto_6,
+    attack_hit_check_part_marker,      // 6
+    scene_part_marker,                 // 7-9 marcador (o Destroy quebra aqui)
+    scene_goto_13,
+    scene_goto_13,
+    scene_goto_13,                     // 10-12 faiscas
+    scene_goto_13,
+    scene_goto_13,
+    scene_damage_popup_init,           // 13
+    scene_popup_wait,                  // 14
+    scene_next,                        // 15
+    attack_hit_drain_sound,            // 16
+    scene_drain_armor,                 // 17
+    scene_next,                        // 18
+    attack_hit_check_part_broken,      // 19 (quebrou: 22)
+    scene_next,                        // 20 esconde o painel
+    scene_end,                         // 21
+    scene_break_ring_init,             // 22
+    scene_break_ring_wait,             // 23
+    scene_break_burst_init,            // 24
+    scene_break_burst_wait,            // 25
+    attack_hit_check_defeated,         // 26
+    scene_next,                        // 27
+    scene_end,                         // 28
+    attack_hit_check_carry_over,       // 29 (sobra de dano: 32)
+    scene_next,                        // 30
+    scene_end,                         // 31
+    attack_hit_carry_over_retarget,    // 32
+    scene_goto_36,                     // 33-35 marcador da sobra
+    scene_goto_36,
+    scene_goto_36,
+    attack_hit_goto_sparks,            // 36 (-> 10 -> 13)
+    scene_end,
+    scene_end,
+    scene_end,
+    scene_miss_spawn,                  // 40 errou
+    scene_miss_drop,                   // 41
+    scene_miss_wait,                   // 42
+    scene_next,                        // 43
+    scene_end,                         // 44
+    scene_end,
+    scene_end,
+    scene_end,
+    scene_goto_51,                     // 48-50 anulado
+    scene_goto_51,
+    scene_goto_51,
+    scene_next,                        // 51
+    scene_end,                         // 52
+    scene_end,
+    scene_end,
+    scene_end,
+    scene_goto_59,                     // 56-58 absorvido
+    scene_goto_59,
+    scene_goto_59,
+    attack_absorbed_find_part,         // 59 (peca: 62)
+    scene_next,                        // 60
+    scene_end,                         // 61
+    scene_goto_65,                     // 62-64 brilho
+    scene_goto_65,
+    scene_goto_65,
+    scene_heal_popup_init,             // 65
+    scene_popup_wait,                  // 66
+    scene_next,                        // 67
+    attack_absorbed_heal_sound,        // 68
+    scene_heal_armor,                  // 69
+    scene_next,                        // 70
+    attack_absorbed_check_carry_over,  // 71 (sobra: 74)
+    scene_next,                        // 72
+    scene_end,                         // 73
+    scene_goto_77,                     // 74-76 marcador da sobra
+    scene_goto_77,
+    scene_goto_77,
+    attack_absorbed_goto_sparkle,      // 77 (-> 62 -> 65)
+    scene_end,
+    scene_end,
+};
+
+void attack_hit_field_run(void) {
+    gBattleWork.stepDone = 0;
+    sSceneAttackHitSteps[gBattleWork.step]();
+}
+
+// Medaforces com close-up, cura e reparo (mesmo esquema: indices das tabelas originais)
+void medaforce_hit_check_nullified(void);
+void medaforce_hit_carry_over_retarget(void);
+void medaforce_hit_goto_sparks(void);
+void medaforce_spiral_bolt_calc(void);
+void medaforce_spiral_bolt_set_damage(void);
+void medaforce_spiral_bolt_check_defeated(void);
+void medaforce_life_drain_heal_find_part(void);
+void medaforce_life_drain_heal_carry_over(void);
+void medaforce_life_drain_heal_goto_sparkle(void);
+void recovery_heal_spread(void);
+void recovery_heal_repeat(void);
+void repair_spread(void);
+void repair_repeat(void);
+
+static void scene_goto_5(void) {
+    gBattleWork.step = 5;
+}
+
+static void scene_goto_17(void) {
+    gBattleWork.step = 17;
+}
+
+static void scene_goto_18(void) {
+    gBattleWork.step = 18;
+}
+
+static void scene_goto_19(void) {
+    gBattleWork.step = 19;
+}
+
+static void scene_goto_27(void) {
+    gBattleWork.step = 27;
+}
+
+static void scene_goto_35(void) {
+    gBattleWork.step = 35;
+}
+
+static void scene_goto_7(void);
+
+static const Func sSceneMedaforceHitSteps[37] = {
+    scene_next,                        // 0
+    medaforce_hit_check_nullified,     // 1 (anulado: 32)
+    scene_goto_5,                      // 2-4 faiscas
+    scene_goto_5,
+    scene_goto_5,
+    scene_damage_popup_init,           // 5
+    scene_popup_wait,                  // 6
+    scene_next,                        // 7
+    attack_hit_drain_sound,            // 8
+    scene_drain_armor,                 // 9
+    scene_next,                        // 10
+    attack_hit_check_part_broken,      // 11 (quebrou: 14)
+    scene_next,                        // 12
+    scene_end,                         // 13
+    scene_break_ring_init,             // 14
+    scene_break_ring_wait,             // 15
+    scene_break_burst_init,            // 16
+    scene_break_burst_wait,            // 17
+    attack_hit_check_defeated,         // 18 (de pe: 21)
+    scene_next,                        // 19
+    scene_end,                         // 20
+    medaforce_hit_carry_over_retarget, // 21 (sobra: 24)
+    scene_next,                        // 22
+    scene_end,                         // 23
+    scene_goto_27,                     // 24-26 marcador
+    scene_goto_27,
+    scene_goto_27,
+    medaforce_hit_goto_sparks,         // 27 (-> 2 -> 5)
+    scene_end,
+    scene_end,
+    scene_end,
+    scene_end,
+    scene_goto_35,                     // 32-34 anulado
+    scene_goto_35,
+    scene_goto_35,
+    scene_next,                        // 35
+    scene_end,                         // 36
+};
+
+void medaforce_hit_field_run(void) {
+    gBattleWork.stepDone = 0;
+    sSceneMedaforceHitSteps[gBattleWork.step]();
+}
+
+// Spiral Bolt: as 4 pecas de uma vez; no campo um numero so (a soma) e a quebra na 1a peca quebrada
+static void scene_spiral_popup_init(void) {
+    u32 sum = gBattleWork.partDamage[0] + gBattleWork.partDamage[1] + gBattleWork.partDamage[2] +
+              gBattleWork.partDamage[3];
+
+    gBattleWork.appliedAmount = sum > 999 ? 999 : sum;
+    scene_popup_init(1);
+}
+
+static void scene_spiral_drain(void) {
+    s32 i;
+
+    for (i = 0; i < 4; i++)
+        while (!armor_drain_step(&gBattleWork.partDamage[i], gBattleWork.target, i))
+            ;
+    gBattleWork.step++;
+}
+
+static void scene_spiral_break(void) {
+    s32 i;
+
+    for (i = 3; i >= 0; i--)
+        if (gBattleWork.partBreaks[i])
+            break;
+    if (i >= 0) {
+        gBattleWork.targetPart = i;
+        bot_halve_broken_leg_stats(gBattleWork.target);
+        gBattleWork.step = 13;
+    } else
+        gBattleWork.step++;
+}
+
+static const Func sSceneSpiralBoltSteps[19] = {
+    scene_next,                           // 0
+    medaforce_spiral_bolt_calc,           // 1
+    medaforce_spiral_bolt_set_damage,     // 2
+    scene_spiral_popup_init,              // 3
+    scene_popup_wait,                     // 4
+    scene_next,                           // 5
+    attack_hit_drain_sound,               // 6
+    scene_spiral_drain,                   // 7
+    scene_next,                           // 8
+    scene_spiral_break,                   // 9 (quebrou: 13)
+    scene_next,                           // 10
+    scene_end,                            // 11
+    scene_end,                            // 12
+    scene_break_ring_init,                // 13
+    scene_break_ring_wait,                // 14
+    scene_break_burst_init,               // 15
+    scene_break_burst_wait,               // 16
+    medaforce_spiral_bolt_check_defeated, // 17
+    scene_end,                            // 18
+};
+
+void medaforce_spiral_bolt_field_run(void) {
+    gBattleWork.stepDone = 0;
+    sSceneSpiralBoltSteps[gBattleWork.step]();
+}
+
+// cura (Recovery) e reparo (Repair): o original comeca apagando todos os sprites (clear_battle_sprite_slot(0, 0x80)),
+// o que no campo some com os bots; aqui so a conta
+static void scene_recovery_apply(void) {
+    gBattleWork.damagePart = gBattleWork.targetPart;
+    battle_calc_damage_split(gBattleWork.target, gBattleWork.damagePart, gBattleWork.amount);
+    gBattleWork.step++;
+}
+
+static void scene_repair_apply(void) {
+    gBattleWork.damagePart = gBattleWork.targetPart;
+    battle_set_damage_display(gBattleWork.target, gBattleWork.damagePart, gBattleWork.amount);
+    gBattleWork.step++;
+}
+
+// a peca consertada volta (1 de armadura) e os bots do campo sao redesenhados
+static void scene_repair_redraw(void) {
+    armor_heal_step(&gBattleWork.appliedAmount, gBattleWork.target, gBattleWork.targetPart);
+    load_all_bot_part_sprites();
+    iterate_bots_setup_battle_sprites();
+    gBattleWork.step++;
+}
+
+static const Func sSceneRecoveryHealSteps[18] = {
+    scene_next,                 // 0
+    scene_recovery_apply,       // 1
+    scene_goto_5,               // 2-4 brilho
+    scene_goto_5,
+    scene_goto_5,
+    scene_heal_popup_init,      // 5
+    scene_popup_wait,           // 6
+    scene_next,                 // 7
+    attack_absorbed_heal_sound, // 8
+    scene_heal_armor,           // 9
+    scene_next,                 // 10
+    recovery_heal_spread,       // 11 (sobra: 14)
+    scene_next,                 // 12
+    scene_end,                  // 13
+    scene_goto_17,              // 14-16 marcador
+    scene_goto_17,
+    scene_goto_17,
+    recovery_heal_repeat,       // 17 (-> 2 -> 5)
+};
+
+void recovery_heal_field_run(void) {
+    gBattleWork.stepDone = 0;
+    sSceneRecoveryHealSteps[gBattleWork.step]();
+}
+
+static const Func sSceneRepairApplySteps[19] = {
+    scene_next,                 // 0
+    scene_repair_apply,         // 1
+    scene_goto_5,               // 2-4 brilho
+    scene_goto_5,
+    scene_goto_5,
+    scene_heal_popup_init,      // 5
+    scene_popup_wait,           // 6
+    scene_next,                 // 7
+    scene_repair_redraw,        // 8
+    attack_absorbed_heal_sound, // 9
+    scene_heal_armor,           // 10
+    scene_next,                 // 11
+    repair_spread,              // 12 (sobra: 15)
+    scene_next,                 // 13
+    scene_end,                  // 14
+    scene_goto_18,              // 15-17 marcador
+    scene_goto_18,
+    scene_goto_18,
+    repair_repeat,              // 18 (-> 2 -> 5)
+};
+
+void repair_apply_field_run(void) {
+    gBattleWork.stepDone = 0;
+    sSceneRepairApplySteps[gBattleWork.step]();
+}
+
+// Life Drain: a cura em quem age (depois de target_self o alvo e ele mesmo)
+static void scene_life_drain_calc(void) {
+    battle_calc_damage_split(gBattleWork.actor, gBattleWork.damagePart, gBattleWork.amount);
+    gBattleWork.step++;
+}
+
+static const Func sSceneLifeDrainHealSteps[20] = {
+    medaforce_life_drain_heal_find_part,    // 0 (peca: 2)
+    scene_end,                              // 1
+    scene_life_drain_calc,                  // 2
+    scene_next,                             // 3
+    scene_goto_7,                           // 4-6 brilho
+    scene_goto_7,
+    scene_goto_7,
+    scene_heal_popup_init,                  // 7
+    scene_popup_wait,                       // 8
+    scene_next,                             // 9
+    attack_absorbed_heal_sound,             // 10
+    scene_heal_armor,                       // 11
+    scene_next,                             // 12
+    medaforce_life_drain_heal_carry_over,   // 13 (sobra: 16)
+    scene_next,                             // 14
+    scene_end,                              // 15
+    scene_goto_19,                          // 16-18 marcador
+    scene_goto_19,
+    scene_goto_19,
+    medaforce_life_drain_heal_goto_sparkle, // 19 (-> 4 -> 7)
+};
+
+void medaforce_life_drain_heal_field_run(void) {
+    gBattleWork.stepDone = 0;
+    sSceneLifeDrainHealSteps[gBattleWork.step]();
+}
+
+// reaction sem close-up: so o contra-ataque (reaction_check_counter) e o stepResult do script
+static void scene_goto_4(void) {
+    gBattleWork.step = 4;
+}
+
+static void scene_reaction_no_counter(void) {
+    gBattleWork.stepResult = 0;
+    gBattleWork.step = 9;
+}
+
+static void scene_goto_14(void) {
+    gBattleWork.step = 14;
+}
+
+static const Func sSceneReactionSteps[19] = {
+    reaction_check,            // 0 (sem reacao: 1)
+    scene_end,                 // 1
+    scene_goto_4,              // 2-3 sobe
+    scene_goto_4,
+    reaction_check_counter,    // 4 (contra-ataque: 5, senao 6)
+    scene_end,                 // 5
+    scene_reaction_no_counter, // 6-8 desce
+    scene_reaction_no_counter,
+    scene_reaction_no_counter,
+    reaction_branch,           // 9 (anulou: 11, absorveu: 15)
+    scene_end,                 // 10
+    scene_goto_14,             // 11-13
+    scene_goto_14,
+    scene_goto_14,
+    scene_end,                 // 14
+    scene_goto_18,             // 15-17
+    scene_goto_18,
+    scene_goto_18,
+    scene_end,                 // 18
+};
+
+void reaction_field_run(void) {
+    gBattleWork.stepDone = 0;
+    sSceneReactionSteps[gBattleWork.step]();
+}
+
+static void scene_goto_7(void) {
+    gBattleWork.step = 7;
+}
+
+static const Func sSceneStatusAttackSteps[9] = {
+    status_attack_check, // 0 (pega: 2)
+    scene_end,           // 1
+    scene_goto_7,        // 2-6 brilho e icones
+    scene_goto_7,
+    scene_goto_7,
+    scene_goto_7,
+    scene_goto_7,
+    status_attack_apply, // 7
+    scene_end,           // 8
+};
+
+void status_attack_field_run(void) {
+    gBattleWork.stepDone = 0;
+    sSceneStatusAttackSteps[gBattleWork.step]();
+}
+#endif

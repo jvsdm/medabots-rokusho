@@ -3,7 +3,8 @@
 // options input, the options menu, loading the save through save/save_data.c). Leaves to the field (mode 1),
 // the new-game prompt (state 28) or mode 0.
 // Rows: 0 Continue (hidden when there is no save: first_entry = first selectable row), 1 New Game, 2 Options.
-// Options rows: gOptionTimeLimit, gOptionSkipMessages, gOptionBattleMusic (saved in SaveData.flags).
+// Options rows: gOptionTimeLimit, gOptionSkipMessages, gOptionBattleMusic (saved in SaveData.flags); with
+// EXP_OPTION_SCENE a 4th, gSaveStatus.sceneOff (Robattle without close-ups, flags bit 6).
 #include "global.h"
 #include "constants/sprites.h"
 
@@ -32,6 +33,93 @@ s16 title_menu_blend_step(s16 step) {
     REG_BLDY = 8;
     return n + 1;
 }
+
+#if EXP_OPTION_SCENE
+// EXP_OPTION_SCENE: 4 linhas (TIME, MESSAGES, BGM, SCENE) a cada 2 tiles, desenhadas por tools/decomp_expand.py
+// (gOptionsPanelMap) por cima do painel original. Titulo e linha em cima (paleta 6 apagada / 7 acesa), valores na
+// mesma linha do titulo (8 / 9 / A), separados pelas mascaras de gOptionsPanelValueMasks (bit 15 = x 8).
+#define OPT_ROWS 4
+#define OPT_ROW_Y(i) ((i) * 2 + 10)
+#define OPT_CURSOR_Y(i) ((i) * 16 + 0x50)
+#define OPT_LAST_ROW 3
+#define OPT_NONE 4 // nenhuma linha acesa
+
+static void title_options_draw_row_sweep(u8 sel, u8 count) {
+    s32 i, j, x, y;
+
+    for (i = 0; i < OPT_ROWS; i++) {
+        x = 6;
+        y = OPT_ROW_Y(i);
+        for (j = 0; j <= 18; j++) {
+            u16 *tile = BG_TILEMAP(REG_BG0CNT) + x + y * 32;
+
+            *tile = (*tile & 0xFFF) | (sel == i && j < count ? 0x7000 : 0x6000);
+            if (j == 0)
+                y++;
+            else
+                x++;
+        }
+    }
+}
+
+static void title_options_highlight_row(u8 sel) {
+    s32 i, x;
+
+    for (i = 0; i < OPT_ROWS; i++) {
+        u16 *tile = BG_TILEMAP(REG_BG0CNT) + OPT_ROW_Y(i) * 32;
+
+        for (x = 7; x <= 23; x++) {
+            u32 pal = tile[x] >> 12;
+
+            if (pal == 6 || pal == 7)
+                tile[x] = (tile[x] & 0xFFF) | (i == sel ? 0x7000 : 0x6000);
+        }
+    }
+}
+
+void title_options_draw_values(u8 sel) {
+    u8 cur[OPT_ROWS] = {gOptionTimeLimit, gOptionSkipMessages, gOptionBattleMusic, gSaveStatus.sceneOff};
+    s32 i, j, k;
+
+    for (i = 0; i < OPT_ROWS; i++) {
+        for (j = 0; j <= 2; j++) {
+            u16 *tile = BG_TILEMAP(REG_BG0CNT) + 8 + OPT_ROW_Y(i) * 32;
+            u16 mask = gOptionsPanelValueMasks[i][j];
+
+            for (k = 0; k < 16; k++) {
+                if (mask & 0x8000) {
+                    u16 tile_bits = *tile & 0xFFF;
+
+                    if (sel == i)
+                        *tile = tile_bits | (cur[i] == j ? 0xA000 : 0x8000);
+                    else
+                        *tile = tile_bits | (cur[i] == j ? 0x9000 : 0x8000);
+                }
+                mask <<= 1;
+                tile++;
+            }
+        }
+    }
+}
+
+// o painel de 4 linhas por cima do original (o tilemap do BG0 ja descomprimido)
+static void title_options_load_panel(void) {
+    u16 *map = BG_TILEMAP(REG_BG0CNT);
+    s32 x, y;
+
+    CpuCopy16(gOptionsPanelTiles, (void *)(BG_CHAR_ADDR(1) + 512 * 32), gOptionsPanelTilesSize);
+    for (y = 0; y < 9; y++)
+        for (x = 0; x < 19; x++)
+            map[(y + 10) * 32 + x + 5] = gOptionsPanelMap[y][x];
+    map = BG_TILEMAP(REG_BG1CNT);   // fundo verde sem as sombras do texto de 3 linhas
+    for (y = 0; y < 10; y++)
+        for (x = 0; x < 22; x++)
+            map[(y + 9) * 32 + x + 4] = gOptionsPanelBgMap[y][x];
+}
+#else
+#define OPT_CURSOR_Y(i) ((i) * 24 + 0x50)
+#define OPT_LAST_ROW 2
+#define OPT_NONE 3
 
 static void title_options_draw_row_sweep(u8 sel, u8 count) {
     s32 i, j, x, y;
@@ -111,6 +199,8 @@ void title_options_draw_values(u8 sel) {
         }
     }
 }
+
+#endif
 
 static void title_options_pulse_palette(u8 step) {
     u16 buf[32];
@@ -202,6 +292,9 @@ void title_menu_load_graphics(void) {
     decompress_and_write_tilemap(gTitleMenuBg1Tilemap, *bg1);
     decompress_and_write_tilemap(gTitleMenuBg2Tilemap, *bg2);
     decompress_and_write_tilemap(gTitleMenuBg3Tilemap, *bg3);
+#if EXP_OPTION_SCENE
+    title_options_load_panel();
+#endif
     size = dma3_copy_or_decompress(gTitleMenuBgTiles, gDecompressBuffer);
     CpuCopy16(gDecompressBuffer, (void *)BG_CHAR_ADDR(1), size);
     gMenuWork->bg_tile_base = (size >> 5) - 1;
@@ -247,13 +340,16 @@ void title_menu_load_save(void) {
         gOptionTimeLimit = 0;
         gOptionSkipMessages = 0;
         gOptionBattleMusic = 0;
+#if EXP_OPTION_SCENE
+        gSaveStatus.sceneOff = 0;
+#endif
     } else {
         gMenuWork->cursor = ret;
         gMenuWork->first_entry = ret;
         gSaveStatus.saveExists = 1;
     }
     title_menu_pulse_selected(gMenuWork->cursor, gFrameCounter & 0x1F);
-    title_options_draw_values(3);
+    title_options_draw_values(OPT_NONE);
     gGameSubState++;
 }
 
@@ -296,7 +392,7 @@ void title_menu_input(void) {
             title_options_highlight_row(gMenuWork->cursor);
             title_options_draw_values(gMenuWork->cursor);
             title_menu_pulse_selected(3, 0);
-            gSpriteEntries[14].y = gMenuWork->cursor * 24 + 0x50;
+            gSpriteEntries[14].y = OPT_CURSOR_Y(gMenuWork->cursor);
             gSpriteEntries[14].flags |= SPRITE_FLAG_VISIBLE;
             gGameSubState++;
         } else {
@@ -320,7 +416,7 @@ void title_options_input(void) {
         play_song(1);
         play_sound_effect(2);
         if (gMenuWork->cursor == 0)
-            gMenuWork->cursor = 2;
+            gMenuWork->cursor = OPT_LAST_ROW;
         else
             gMenuWork->cursor--;
         if (gMenuWork->cursor == 2)
@@ -329,7 +425,7 @@ void title_options_input(void) {
     } else if (KEYS_LO(gNewKeys) & DPAD_DOWN) {
         play_song(1);
         play_sound_effect(2);
-        if (gMenuWork->cursor == 2)
+        if (gMenuWork->cursor == OPT_LAST_ROW)
             gMenuWork->cursor = 0;
         else
             gMenuWork->cursor++;
@@ -376,6 +472,14 @@ void title_options_input(void) {
                 play_song(gBattleMusicOptionSongs[gOptionBattleMusic]);
             }
             break;
+#if EXP_OPTION_SCENE
+        case 3:
+            if (KEY_BITS(gNewKeys).left | KEY_BITS(gNewKeys).right) {
+                play_sound_effect(2);
+                gSaveStatus.sceneOff ^= 1;
+            }
+            break;
+#endif
         }
         if (KEYS_LO(gNewKeys) & (DPAD_RIGHT | DPAD_LEFT))
             title_options_draw_values(gMenuWork->cursor);
@@ -385,16 +489,16 @@ void title_options_input(void) {
             gMenuWork->cursor = 2;
             gSpriteEntries[14].flags &= (u16)~SPRITE_FLAG_VISIBLE;
             gGameSubState--;
-            title_options_highlight_row(3);
-            title_options_draw_row_sweep(3, 0);
-            title_options_draw_values(3);
+            title_options_highlight_row(OPT_NONE);
+            title_options_draw_row_sweep(OPT_NONE, 0);
+            title_options_draw_values(OPT_NONE);
         }
         return;
     }
     title_options_highlight_row(gMenuWork->cursor);
     title_options_draw_values(gMenuWork->cursor);
     gSpriteEntries[14].x = 32;
-    gSpriteEntries[14].y = gMenuWork->cursor * 24 + 0x50;
+    gSpriteEntries[14].y = OPT_CURSOR_Y(gMenuWork->cursor);
 }
 
 void title_menu_confirm_flash(void) {

@@ -431,12 +431,12 @@ void shop_menu_fade_out_to_list(void) {
             gSpriteEntries[12 + i].flags &= (u16)~SPRITE_FLAG_VISIBLE;
         gMenuWork->returning = 1;
         gMenuWork->list_cursor = 0;
-        *(u8 *)LIST_SCROLL_TOP_ADDR = 0;
+        LIST_SCROLL_TOP = 0;
         {
             u8 *dst;
             u32 z = 0;
             i = MEDAPART_LAST;
-            dst = (u8 *)(0x02023000 + MEDAPART_LAST);
+            dst = (u8 *)(SHOP_CART_ADDR + MEDAPART_LAST);
             for (; i >= 0; i--)
                 *dst-- = z;
         }
