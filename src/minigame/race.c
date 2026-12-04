@@ -417,6 +417,28 @@ void race_load_character_sprites(void) {
     DmaSet(3, gRaceRunnerObjPalette, 0x050003A0, 0x84000008);
 }
 
+#if NUM_MEDABOTS > 252
+// Id completo da peca k (0 cabeca .. 3 pernas) do corredor: gRaceRunnerParts so guarda o byte baixo, e no time do
+// jogador um bot de id > 255 virava outro bot na pista (desenho montado com moldes/quadros de outro id). O time do
+// jogador sai da vaga do time (teamPicks segue valendo durante a corrida, ver race_load_teams); os rivais vem dos
+// grupos originais (ids < 256).
+static u32 race_part_id(u32 team, u32 k, u32 runner) {
+    if (team == 0) {
+        const struct TeamSlot *slot = &gTeamSlots[gBattleWork.teamPicks[runner] & 0xF];
+        switch (k) {
+        case 0: return slot->head;
+        case 1: return slot->rightArm;
+        case 2: return slot->leftArm;
+        default: return slot->legs;
+        }
+    }
+    return gRaceRunnerParts[team][k][runner];
+}
+#define RACE_PART(team, k, runner) race_part_id(team, k, runner)
+#else
+#define RACE_PART(team, k, runner) gRaceRunnerParts[team][k][runner]
+#endif
+
 void race_refresh_runner_sprite(u8 idx, u8 anim) {
     u8 n = 3;
     int k; // FAKEMATCH: holds runner - 2, the original computes it separately
@@ -424,8 +446,8 @@ void race_refresh_runner_sprite(u8 idx, u8 anim) {
     u8 runner = idx % 3;
     struct ByteTable3 params;
     memcpy_optimized(&params, &gRaceTeamSpriteParams, 3);
-    setup_battle_sprite_group(gRaceRunnerParts[team][0][runner], gRaceRunnerParts[team][1][runner],
-                              gRaceRunnerParts[team][2][runner], gRaceRunnerParts[team][3][runner],
+    setup_battle_sprite_group(RACE_PART(team, 0, runner), RACE_PART(team, 1, runner),
+                              RACE_PART(team, 2, runner), RACE_PART(team, 3, runner),
                               team * 3 - (k = runner - 2), gRaceRunnerSlots[team][runner] - 3,
                               gSpriteEntries[gRaceRunnerSlots[team][runner]].x, params.b[team], anim, n, 5);
 }
@@ -434,8 +456,8 @@ static void race_place_runner(u8 idx, s16 x, s16 y, u8 h, u8 anim) {
     int k; // FAKEMATCH: holds runner - 2, the original computes it separately
     u8 team = idx / 3;
     u8 runner = idx % 3;
-    init_battle_medabot_sprites(gRaceRunnerParts[team][0][runner], gRaceRunnerParts[team][1][runner],
-                                gRaceRunnerParts[team][2][runner], gRaceRunnerParts[team][3][runner],
+    init_battle_medabot_sprites(RACE_PART(team, 0, runner), RACE_PART(team, 1, runner),
+                                RACE_PART(team, 2, runner), RACE_PART(team, 3, runner),
                                 team * 3 - (k = runner - 2), gRaceRunnerSlots[team][runner] - 3, x, y, h, 3, 5);
     battle_sprite_group_set_anim(gRaceRunnerSlots[team][runner] - 3, anim);
 }
