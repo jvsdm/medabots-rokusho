@@ -976,11 +976,25 @@ void setup_random_encounter_enemies(void) {
         u16 ok[32];
         u32 m = 0, j;
 
-        // so os grupos ja liberados pela fase da historia (min_phase em data/encounters_new.json)
-        for (j = 0; j < n && m < 32; j++)
-            if (gFieldWork.story_phase >= gExtraEncounterMinPhase[gAreaExtraList[first + j]])
-                ok[m++] = gAreaExtraList[first + j];
-        if (m && rng_percent() < gExtraEncounterPercent)
+        u32 rare = 0xFFFF;
+
+        // so os grupos ja liberados pela fase da historia (min_phase em data/encounters_new.json); os raros (percent)
+        // tiram a chance propria um a um, antes e fora do sorteio comum
+        for (j = 0; j < n && m < 32; j++) {
+            u32 g = gAreaExtraList[first + j];
+
+            if (gFieldWork.story_phase < gExtraEncounterMinPhase[g])
+                continue;
+            if (gExtraEncounterChance[g]) {
+                if (rare == 0xFFFF && rng_percent() < gExtraEncounterChance[g])
+                    rare = g;
+            } else {
+                ok[m++] = g;
+            }
+        }
+        if (rare != 0xFFFF)
+            copy_bytes_short(gExtraEncounterSetups + 0x28 * rare, &gBattleWork, 0x28);
+        else if (m && rng_percent() < gExtraEncounterPercent)
             copy_bytes_short(gExtraEncounterSetups + 0x28 * ok[(u32)(rng_next_byte() & 0xFF) % m], &gBattleWork, 0x28);
     }
 #endif

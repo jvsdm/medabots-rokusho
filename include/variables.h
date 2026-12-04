@@ -1653,6 +1653,7 @@ extern const u16 gAreaExtraFirst[];       // [area]..[area + 1]: trecho de gArea
 extern const u16 gAreaExtraList[];        // indices em gExtraEncounterSetups
 extern const u8 gExtraEncounterPercent;   // chance (%) de o encontro aleatorio vir da lista extra
 extern const u8 gExtraEncounterMinPhase[]; // fase da historia (gFieldWork.story_phase) a partir da qual o grupo entra
+extern const u8 gExtraEncounterChance[];   // 0 = sorteio comum; > 0 = raro: chance propria (%) a cada encontro da area
 #endif
 #if EXP_ENCOUNTER_MIX
 extern const u16 gEncounterWildBots[]; // bots novos que o inimigo curinga pode ser (EXP_ENCOUNTER_MIX)
