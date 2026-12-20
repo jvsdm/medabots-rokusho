@@ -236,6 +236,40 @@ void process_bot_battle_turn(u32 rec) {
         select_bot_battle_action(rec);
 }
 
+#if EXP_MEDACHANGE
+static void bot_drives_set(u32 rec, u32 on);
+
+// 1 if one of the form's three Drives has a use now: the pick looks at the Drives as if rec were in the form, and the
+// parts (their targets included) come back as they were. With none (a lone bot whose form only guards) the AI would
+// just charge in the form.
+static u32 ai_form_has_use(u32 rec) {
+    struct BattlePart saved[3];
+    u32 k, use = 0;
+
+    copy_bytes(gBattleBots[rec].parts, saved, sizeof(saved));
+    bot_drives_set(rec, 1);
+    ai_pick_bot_targets(rec);
+    for (k = 1; k <= 3; k++)
+        if (!battle_part_unusable(rec, k))
+            use = 1;
+    copy_bytes(saved, gBattleBots[rec].parts, sizeof(saved));
+    return use;
+}
+
+// The AI takes the Medachange as the player does: Charge MF of the MF cross (robattle_command_commit), carried out at
+// its turn by action_phase_charge_check. Opponents only, held back as their Medaforce is early in the story; never in a
+// link battle (the other side's choices come by the cable, and the two machines must roll alike). bot_can_medachange
+// asks for the full gauge. roll: half the time, as the AI's Medaforce.
+static u32 ai_takes_medachange(u32 rec, u32 roll) {
+    if (rec <= 2 || gGameWork.skipBotSetup == 1 || BOT_IN_FORM(rec) || opponent_medaforce_locked(rec) ||
+        !bot_can_medachange(rec) || (roll && !(rng_next_byte() & 1)) || !ai_form_has_use(rec))
+        return 0;
+    battle_bot_select_part(rec, 0);
+    gBattleBots[rec].medachangePending = 1;
+    return 1;
+}
+#endif
+
 static u32 battle_dispatch_action_by_type(u32 rec) {
     u32 type = gBattleBots[rec].medal.rotation[gBattleBots[rec].medal.rotationPos];
 
@@ -250,6 +284,10 @@ static u32 battle_dispatch_action_by_type(u32 rec) {
         battle_bot_select_part(rec, type);
         return 0;
     case 4:
+#if EXP_MEDACHANGE
+        if (ai_takes_medachange(rec, 0)) // the gauge is full: there is nothing left to charge
+            return 0;
+#endif
         battle_bot_select_part(rec, 0);
         return 0;
     case 5:
@@ -278,6 +316,10 @@ static void battle_advance_all_rotations(void) {
 void select_bot_battle_action(u32 rec) {
     u32 i;
 
+#if EXP_MEDACHANGE
+    if (ai_takes_medachange(rec, 1))
+        return;
+#endif
     if (gBattleBots[rec].medaforceGauge == 0x50 && (rng_next_byte() & 1) && !check_medaforce_availability(rec, 0, 1))
         return;
     battle_ai_roll_part_order();
@@ -327,6 +369,9 @@ u32 bot_side_index(u32 rec, u32 opposite) {
 
 void battle_bot_select_part(u32 rec, u32 part) {
     gBattleBots[rec].chosenAction = part;
+#if EXP_MEDACHANGE
+    gBattleBots[rec].medachangePending = 0; // an earlier choice that was never carried out
+#endif
     if (part == 0)
         return;
     if (part <= 3) {
