@@ -15,6 +15,57 @@
 
 static void armor_bar_draw(u32 x, u32 y, u32 w, u32 max, u32 cur);
 
+#if EXP_MEDACHANGE
+// The panel of a Medabot in its form: one bar, the form's HP (medachangePool of medachangePoolMax), the icon in a
+// bigger frame (gFormPanelTiles / gFormPanelCells, tools/form_panel.py). Its cells go on the part icons' tiles (0x340..,
+// reloaded with every panel). Its first cell is in a column the four bars' panel never draws: the panel is on screen
+// while that cell is in the map, with no state in RAM. BG1 is moved meanwhile (form_panel_on_screen, from the VBlank),
+// and the numbers sit one cell left of the four bars'.
+#define FORM_TILES ((void *)(BG_VRAM + 0x340 * 32))
+#define FORM_SLASH 0xA32E // the frame's "/" (armor_panel_draw_frame)
+
+static u32 form_panel_x(u32 side) { // the column left of the icon's
+    return side == 0 ? 0xF : 1;
+}
+
+static u32 form_panel_shown(u32 side) {
+    return BG_TILEMAP(REG_BG1CNT)[form_panel_x(side)] == gFormPanelCells[1];
+}
+
+u32 form_panel_on_screen(void) {
+    return gGameState >= 7 && gGameState <= 9 && (form_panel_shown(0) || form_panel_shown(1));
+}
+
+static void form_panel_erase(u32 side) {
+    vram_fill_tilemap_rect(0xD, 0xD, form_panel_x(side), 0, REG_BG1CNT, 0);
+}
+
+// The form's frame and icon, once per panel: 1 if the form's panel is there.
+static u32 form_panel_show(u32 side, u32 rec) {
+    u16 *map = BG_TILEMAP(REG_BG1CNT) + form_panel_x(side);
+    const u16 *c;
+
+    if (!BOT_IN_FORM(rec) || gBattleBots[rec].medachangePoolMax == 0)
+        return 0;
+    if (form_panel_shown(side))
+        return 1;
+    CpuFastSet(gFormPanelTiles, FORM_TILES, 16 * 8);
+    CpuCopy16(gFormPanelColors, (void *)(0x05000160 + 2), 3 * 2); // free entries of the part icons' palette
+    form_panel_erase(side);
+    for (c = gFormPanelCells; c[0] != 0xFFFF; c += 2)
+        map[(c[0] & 0xFF) + (c[0] >> 8) * 32] = c[1];
+    map[7 + 2 * 32] = FORM_SLASH;
+    return 1;
+}
+
+// The part icons' tiles and places again (a new panel, or the form ended while the panel shows).
+static void form_panel_leave(u32 side) {
+    lz_decompress_dispatch(gArmorPanelPartIconTilesLz, (void *)(BG_VRAM + 0x6800));
+    form_panel_erase(side);
+    armor_panel_draw_icons(side);
+}
+#endif
+
 void armor_panel_draw_icons(u32 side) {
     u32 x = 2;
     if (side == 0)
@@ -27,6 +78,10 @@ void armor_panel_draw_icons(u32 side) {
 
 void armor_panel_draw_frame(u32 side) {
     u32 x = 4;
+#if EXP_MEDACHANGE
+    if (form_panel_shown(side))
+        form_panel_leave(side);
+#endif
     if (side == 0)
         x = 0x12;
     set_tilemap_and_decompress_bg(x, 0, gArmorPanelFrameTilemap, REG_BG1CNT, 0x329);
@@ -36,6 +91,14 @@ void armor_panel_draw_bars(u32 side, u32 rec) {
     u32 x = 5;
     if (side == 0)
         x = 0x13;
+#if EXP_MEDACHANGE
+    if (form_panel_show(side, rec)) {
+        armor_bar_draw(x, 1, 0x40, gBattleBots[rec].medachangePoolMax, gBattleBots[rec].medachangePool);
+        return;
+    }
+    if (form_panel_shown(side))
+        armor_panel_draw_frame(side); // the form ended: four bars again
+#endif
     armor_bar_draw(x, 1, 0x40, gBattleBots[rec].parts[0].data[4], SHOWN_ARMOR(rec, 0));
     armor_bar_draw(x, 4, 0x40, gBattleBots[rec].parts[1].data[4], SHOWN_ARMOR(rec, 1));
     armor_bar_draw(x, 7, 0x40, gBattleBots[rec].parts[2].data[4], SHOWN_ARMOR(rec, 2));
@@ -74,6 +137,15 @@ void armor_panel_draw_numbers(u32 side, u32 rec) {
     if (side == 0)
         x = 0x14;
     y = 2;
+#if EXP_MEDACHANGE
+    if (BOT_IN_FORM(rec) && form_panel_shown(side)) { // the form's HP
+        u32 pal = gBattleBots[rec].medachangePool ? 0xA330 : 0x8330;
+
+        draw_number_bgcnt(gBattleBots[rec].medachangePool, x - 1, y, 3, REG_BG1CNT, pal);
+        draw_number_bgcnt(gBattleBots[rec].medachangePoolMax, x + 3, y, 3, REG_BG1CNT, pal);
+        return;
+    }
+#endif
     if (SHOWN_ARMOR(rec, 0) != 0) {
         draw_number_bgcnt(SHOWN_ARMOR(rec, 0), x, y, 3, REG_BG1CNT, 0xA330);
         draw_number_bgcnt(gBattleBots[rec].parts[0].data[4], x + 4, y, 3, REG_BG1CNT, 0xA330);
@@ -337,6 +409,10 @@ void armor_panel_clear(u32 side) {
     u32 y = 2;
     if (side == 0)
         y = 0x10;
+#if EXP_MEDACHANGE
+    if (form_panel_shown(side)) // one column wider
+        form_panel_erase(side);
+#endif
     vram_fill_tilemap_rect(0xC, 0xD, y, 0, REG_BG1CNT, 0);
 }
 

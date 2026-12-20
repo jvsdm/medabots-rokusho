@@ -147,8 +147,16 @@ void vblank_body(void) {
     if (!(gVBlankBgFlags & 1)) {
         REG_BG0HOFS = gBg0Scroll.x + gBgScrollOffset.x;
         REG_BG0VOFS = gBg0Scroll.y + gBgScrollOffset.y;
-        REG_BG1HOFS = gBg1Scroll.x + gBgScrollOffset.x;
-        REG_BG1VOFS = gBg1Scroll.y + gBgScrollOffset.y;
+#if EXP_MEDACHANGE
+        if (form_panel_on_screen()) { // a Medachange form's armour panel (battle/effect_sprites.c)
+            REG_BG1HOFS = gBg1Scroll.x + gBgScrollOffset.x + FORM_PANEL_NUDGE_X;
+            REG_BG1VOFS = gBg1Scroll.y + gBgScrollOffset.y + FORM_PANEL_NUDGE_Y;
+        } else
+#endif
+        {
+            REG_BG1HOFS = gBg1Scroll.x + gBgScrollOffset.x;
+            REG_BG1VOFS = gBg1Scroll.y + gBgScrollOffset.y;
+        }
         REG_BG2HOFS = gBg2Scroll.x + gBgScrollOffset.x;
         REG_BG2VOFS = gBg2Scroll.y + gBgScrollOffset.y;
         REG_BG3HOFS = gBg3Scroll.x + gBgScrollOffset.x;

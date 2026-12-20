@@ -588,7 +588,10 @@ static void bot_form_legs_set(u32 rec, u32 on) {
     legs->data[1] = on ? src[0] : src[1];
     for (k = 0; k < 5; k++)
         legs->data[5 + k] = on ? src[1 + k] : src[5 + k];
-    draw_battle_bot_portraits(); // icone do tipo de perna no canto (data[1]); o jogo so desenha no inicio da luta
+    // icone do tipo de perna no canto da arena (data[1]). Na tela de ataque (a forma cai com o golpe) o BG3 e o fundo da
+    // luta: nao desenha, e a arena volta com os icones certos (robattle_load_scene)
+    if (gGameState != MODE0_STATE_ACTION_SCRIPT)
+        draw_battle_bot_portraits();
 }
 
 static void bot_drives_set(u32 rec, u32 on) {

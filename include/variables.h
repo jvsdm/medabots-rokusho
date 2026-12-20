@@ -1328,6 +1328,9 @@ extern const u8 gNaviDrives[];  // [forma - 1][drive 0..2][NAVI_DRIVE_SIZE]: tec
                                  // efeito, anim (0xFF = a da tecnica), emit dx, emit dy (s8), Chain Reaction (0/1),
                                  // classe medal_compat (0xFF = a da peca), quantidade do efeito (niveis do Level Drain)
 #define NAVI_DRIVE_SIZE 11
+extern const u8 gFormPanelTiles[];   // painel de armadura da forma (tools/form_panel.py): 16 tiles 4bpp
+extern const u16 gFormPanelColors[]; // 3 cores da moldura nas posicoes 1..3 (vagas) da paleta 11, a dos icones
+extern const u16 gFormPanelCells[];  // pares {dx + 1 | dy << 8, entrada do mapa}, fim 0xFFFF
 extern const u8 gPartNaviEffect[]; // [(part id * 4 + kind) * 2]: efeito extra do Navi da peca, quantidade
 const u8 *navi_active_drive(u32 rec, u32 k); // battle_bots.c (EXP_MEDACHANGE)
 #endif

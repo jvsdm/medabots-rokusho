@@ -19,6 +19,11 @@ u32 advance_sprite_group_anims(u8 *digits, u32 slot);
 u32 armor_drain_step(u16 *amount, u32 rec,
                      u32 part); // moves one point from *amount (low byte) out of the part's armor; 1 when done
 void armor_panel_clear(u32 side);
+#if EXP_MEDACHANGE
+u32 form_panel_on_screen(void); // 1 while a Medachange form's panel shows: BG1 is moved by FORM_PANEL_NUDGE (VBlank)
+#define FORM_PANEL_NUDGE_X 1
+#define FORM_PANEL_NUDGE_Y -4
+#endif
 void effect_sprite_spawn_at_part(
     u32 slot, u32 part, s16 x, s16 y,
     u32 n); // inits battle sprite slot at (x, y) + gPartSpriteOffsets[part] with animation gBattleSpriteAnimScripts[n]
