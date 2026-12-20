@@ -17,7 +17,7 @@ static void armor_bar_draw(u32 x, u32 y, u32 w, u32 max, u32 cur);
 
 #if EXP_MEDACHANGE
 // The panel of a Medabot in its form: one bar, the form's HP (medachangePool of medachangePoolMax), the icon in a
-// bigger frame (gFormPanelTiles / gFormPanelCells, tools/form_panel.py). Its cells go on the part icons' tiles (0x340..,
+// bigger frame (gFormPanelTiles / gFormPanelCells, tools/form_panel_rom.py). Its cells go on the part icons' tiles (0x340..,
 // reloaded with every panel). Its first cell is in a column the four bars' panel never draws: the panel is on screen
 // while that cell is in the map, with no state in RAM. BG1 is moved meanwhile (form_panel_on_screen, from the VBlank),
 // and the numbers sit one cell left of the four bars'.
