@@ -7,69 +7,132 @@
 #include "text/kana.h"
 
 #if EXP_KANA
-// The letter grid's pages (tools/kana_build.py, from the Spain ROM's grid and the Medarot 2 Core's font): capitals,
-// small letters with the accents, hiragana and katakana, switched by the box at the end of row 2 (columns 22-25, the
-// cursor's column 22) or Select. A name mixes the pages: it is edited as letters (page, code) and kept with 0xF6 around
-// its kana, within the name's bytes: 15 for the player, 13 for a Medal (+ 0xFE).
-extern const u8 gNameGridTiles[];            // the box's tiles, loaded once
-extern const u16 gNameGridTileCount;
-extern const u8 *const gNameGridPageTiles[4]; // each page's tiles, loaded after them when it is shown
-extern const u16 gNameGridPageTileCount[4];
-extern const u16 gNameGridBg1[4][9 * 32];
-extern const u16 gNameGridBg2[][2];
-extern const u16 gNameGridBg2Count;
-extern const u16 gNameGridKana[2][3][26]; // a kana page's cells: 0x100 | kana code, a Latin code, GRID_DAKU / HANDAKU
-extern const u8 gNameGridVoice[2][256];   // the two voice marks: a kana -> its pair, both ways
-#define GRID_PAGES 4
-#define GRID_BOX 22
-#define GRID_DAKU 0x200
-#define GRID_HANDAKU 0x201
+// The Medarot 2 Core's own screen (tools/kana_build.py): its art, its keys and its cursor. Three keyboards of 5 rows of
+// 24 columns: katakana (on BG1), hiragana (BG0) and the Latin capitals with the digits and signs (BG0, scrolled), chosen
+// by the boxes at the end of rows 2-4. The window hides the keyboard's layer that is not shown. Row 5 is the three buttons.
+// A name mixes the text's two pages: it is edited as letters (page, code) and kept with 0xF6 around its kana, within the
+// name's bytes: 15 for the player, 13 for a Medal (+ 0xFE).
+extern const u8 gKanaEntryBg0Tilemap[];
+extern const u8 gKanaEntryKeys[3][5][24]; // a kana code, 0 = space, or one of:
+#define KEY_PAGE 0xFB    // to 0xFD: the box of page 0-2
+#define KEY_END 0xFE     // the row's end
+#define KEY_GAP 0xFF
+extern const u8 gKanaEntryColumns[3][3]; // the column the cursor takes on leaving each button, by page
+#define GRID_BUTTONS 5   // the buttons' row
+#define GRID_BOX 20
 #define GRID_BACK 0xFFFF
-#define GRID_TILES 0x4520 // in BG char block 1, after gMedalIconTiles
 #define NAME_SPR 10       // the name's sprites (5-14)
 #define NAME_LINE 21      // the blanks after it (21-30; 20 is the walking player)
-static const u8 sGridCodes[2][2][26] = {
-    {{0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D,
-      0x0E, 0x0F, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A},
-     {0x79, 0x52, 0x54, 0x50, 0x73, 0x56, 0x58, 0x5A, 0x5C, 0x62, 0x5E, 0x60, 0x75,
-      0x68, 0x66, 0x64, 0x6E, 0x70, 0x6C, 0x6A, 0x72, 0x7B, 0x49, 0x4A, 0x46, 0x47}},
-    {{0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27,
-      0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F, 0x30, 0x31, 0x32, 0x33, 0x34},
-     {0x7A, 0x53, 0x55, 0x51, 0x74, 0x57, 0x59, 0x5B, 0x5D, 0x63, 0x5F, 0x61, 0x76,
-      0x69, 0x67, 0x65, 0x6F, 0x71, 0x6D, 0x6B, 0x72, 0x7C, 0x49, 0x4A, 0x78, 0x77}},
-};
-static const u8 sGridRow2[GRID_BOX] = {0x35, 0x36, 0x37, 0x38, 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F,
-                                       0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x48, 0x4B, 0x4C, 0x4D, 0x4E};
 
 static s32 calc_text_pixel_width(const u8 *text);
 
-static void name_grid_draw(void) {
-    u32 page = gKanaWork.gridPage;
-    CpuCopy16(gNameGridPageTiles[page], (void *)(BG_CHAR_ADDR(1) + GRID_TILES + gNameGridTileCount * 32),
-              gNameGridPageTileCount[page] * 32);
-    CpuCopy16(gNameGridBg1[page], BG_TILEMAP(REG_BG1CNT) + 8 * 32, 9 * 32 * 2);
+static void grid_page(u32 page) {
+    gKanaWork.gridPage = page;
+    REG_WININ = page == 0 ? 0x3E : 0x3D;
+    gBg0Scroll.y = page == 2 ? 0x70 : 0;
 }
 
-static void name_grid_next_page(void) {
-    gKanaWork.gridPage = (gKanaWork.gridPage + 1) % GRID_PAGES;
-    name_grid_draw();
+static u8 grid_key(void) {
+    return gKanaEntryKeys[gKanaWork.gridPage][gMenuWork->grid_row][gMenuWork->grid_col];
 }
 
-static void name_grid_init(void) {
-    u16 *map = BG_TILEMAP(REG_BG2CNT);
-    u32 i;
-    gKanaWork.gridPage = 2; // hiragana first, as in the Medarot 2 Core
-    CpuCopy16(gNameGridTiles, (void *)(BG_CHAR_ADDR(1) + GRID_TILES), gNameGridTileCount * 32);
-    for (i = 0; i < gNameGridBg2Count; i++)
-        map[gNameGridBg2[i][0]] = gNameGridBg2[i][1];
-    name_grid_draw();
+static int grid_on_box(void) {
+    u8 key = grid_key();
+    return key >= KEY_PAGE && key < KEY_END;
 }
 
-static u16 name_grid_cell(void) {
-    u8 r = gMenuWork->grid_row, c = gMenuWork->grid_col;
-    if (gKanaWork.gridPage >= 2)
-        return gNameGridKana[gKanaWork.gridPage - 2][r][c];
-    return r == 2 ? sGridRow2[c] : sGridCodes[gKanaWork.gridPage][r][c];
+// The column going down to the buttons.
+static void grid_to_buttons(void) {
+    u8 col = gMenuWork->grid_col;
+    gMenuWork->grid_row = GRID_BUTTONS;
+    gMenuWork->grid_col = col <= 6 ? 0 : col <= 14 ? 1 : 2;
+}
+
+static void grid_move(u32 keys) {
+    u8 page = gKanaWork.gridPage;
+    if (keys & DPAD_RIGHT) {
+        play_sound_effect(gMenuWork->grid_row != GRID_BUTTONS && grid_on_box() && page == 2 ? 6 : 2);
+        if (gMenuWork->grid_row == GRID_BUTTONS)
+            gMenuWork->grid_col = gMenuWork->grid_col >= 2 ? 0 : gMenuWork->grid_col + 1;
+        else if (grid_on_box()) {
+            if (page != 2)
+                gMenuWork->grid_col = 0;
+        } else {
+            gMenuWork->grid_col++;
+            if (grid_key() == KEY_END)
+                gMenuWork->grid_col = 0;
+            else if (grid_key() == KEY_GAP)
+                gMenuWork->grid_col++;
+            if (grid_on_box())
+                gMenuWork->grid_col = GRID_BOX;
+        }
+    }
+    if (keys & DPAD_LEFT) {
+        play_sound_effect(2);
+        if (gMenuWork->grid_row == GRID_BUTTONS)
+            gMenuWork->grid_col = gMenuWork->grid_col == 0 ? 2 : gMenuWork->grid_col - 1;
+        else if (grid_on_box()) {
+            if (page == 2) { // no letters by the boxes
+                gMenuWork->grid_row = GRID_BUTTONS;
+                gMenuWork->grid_col = 1;
+            } else
+                gMenuWork->grid_col = 16;
+        } else {
+            gMenuWork->grid_col = gMenuWork->grid_col == 0 ? 22 : gMenuWork->grid_col - 1;
+            if (grid_key() == KEY_GAP)
+                gMenuWork->grid_col--;
+            if (grid_on_box())
+                gMenuWork->grid_col = GRID_BOX;
+        }
+    }
+    if (keys & DPAD_UP) {
+        play_sound_effect(2);
+        if (gMenuWork->grid_row == 0)
+            grid_to_buttons();
+        else if (--gMenuWork->grid_row == 4) { // from the buttons
+            if (page == 2 && gMenuWork->grid_col <= 1)
+                gMenuWork->grid_row = 1;
+            gMenuWork->grid_col = gKanaEntryColumns[page][gMenuWork->grid_col];
+        }
+    }
+    if (keys & DPAD_DOWN) {
+        play_sound_effect(2);
+        if (gMenuWork->grid_row == GRID_BUTTONS) {
+            gMenuWork->grid_row = 0;
+            gMenuWork->grid_col = gKanaEntryColumns[page][gMenuWork->grid_col];
+        } else {
+            gMenuWork->grid_row++;
+            if (gMenuWork->grid_row == GRID_BUTTONS)
+                grid_to_buttons();
+            else if (gMenuWork->grid_row == 2) {
+                if (page == 2 && gMenuWork->grid_col <= 14)
+                    grid_to_buttons();
+                else if (page == 2 || gMenuWork->grid_col > 17)
+                    gMenuWork->grid_col = GRID_BOX;
+            }
+        }
+    }
+}
+
+// The two arrows at the cursor.
+static void grid_cursor_draw(void) {
+    s32 sway = gMenuWork->step / 2;
+    u8 row = gMenuWork->grid_row, col = gMenuWork->grid_col;
+    if (row == GRID_BUTTONS) {
+        gSpriteEntries[0].x = col * 64 + 0x18 - sway;
+        gSpriteEntries[1].x = col * 64 + 0x58 + sway;
+        gSpriteEntries[0].y = gSpriteEntries[1].y = 0x8C;
+        gSpriteEntries[0].frame = gSpriteEntries[1].frame = 5;
+        gSpriteEntries[0].flags &= (u16)~SPRITE_FLAG_VFLIP;
+        gSpriteEntries[1].flags |= SPRITE_FLAG_HFLIP;
+    } else {
+        gSpriteEntries[0].x = gSpriteEntries[1].x = row > 1 && col >= GRID_BOX ? 0xC0 : col * 8 + 0x20;
+        gSpriteEntries[0].y = row * 16 + 0x34 + sway;
+        gSpriteEntries[1].y = row * 16 + 0x44 - sway;
+        gSpriteEntries[0].frame = gSpriteEntries[1].frame = 8;
+        gSpriteEntries[0].flags |= SPRITE_FLAG_VFLIP;
+        gSpriteEntries[1].flags &= (u16)~SPRITE_FLAG_HFLIP;
+    }
 }
 
 // The name as letters: the page (0 Latin, 1 kana) and code of each.
@@ -128,11 +191,11 @@ static void name_draw(void) {
         e->x = x;
         e->y = 0x1C;
         e->order = 0xFF;
-        x += gFontWidths[0x43][0];
+        x += gKanaWidths[0xBC][0]; // a digit's width, as in the Medarot 2 Core
     }
 }
 
-// A key: a letter, the space, a voice mark on the last kana, or GRID_BACK.
+// A key: a kana code, the space (0) or GRID_BACK.
 static void name_key(u16 v) {
     u8 n = gMenuWork->name_len;
     if (v == GRID_BACK) {
@@ -143,24 +206,12 @@ static void name_key(u16 v) {
         name_draw();
         return;
     }
-    if (v == GRID_DAKU || v == GRID_HANDAKU) {
-        u8 to = n && gKanaWork.namePage[n - 1] ? gNameGridVoice[v - GRID_DAKU][gKanaWork.nameCode[n - 1]] : 0;
-        if (!to) {
-            play_sound_effect(6);
-            return;
-        }
-        gKanaWork.nameCode[n - 1] = to;
-        name_build(n);
-        play_sound_effect(4);
-        name_draw();
-        return;
-    }
     if (n >= 10) {
         play_sound_effect(6);
         return;
     }
     // the space is the same on both pages: it keeps the last letter's, with no page change in the name
-    gKanaWork.namePage[n] = v == 0 && n ? gKanaWork.namePage[n - 1] : v >> 8 & 1;
+    gKanaWork.namePage[n] = v == 0 && n ? gKanaWork.namePage[n - 1] : v != 0;
     gKanaWork.nameCode[n] = (u8)v;
     if (!name_build(n + 1)) { // no more bytes: the name is full
         play_sound_effect(6);
@@ -171,7 +222,7 @@ static void name_key(u16 v) {
     if (gMenuWork->name_len == 10) {
         gSpriteEntries[4].flags &= (u16)~SPRITE_FLAG_VISIBLE;
         play_sound_effect(4);
-        gMenuWork->grid_row = 3;
+        gMenuWork->grid_row = GRID_BUTTONS;
         gMenuWork->grid_col = 2;
     }
     name_draw();
@@ -291,7 +342,8 @@ void name_entry_init_graphics(void) {
     gMenuWork->bg_tile_base = (size >> 5) - 1;
     CpuSet(gMedalIconTiles, vram_at2(size), (0x1000 / 2) & 0x1FFFFF);
 #if EXP_KANA
-    name_grid_init();
+    REG_BG0CNT = 0x1C04;
+    decompress_and_write_tilemap(gKanaEntryBg0Tilemap, REG_BG0CNT);
 #endif
     zero = 0;
     CpuFastSet(&zero, (void *)0x05000000, 0x01000080);
@@ -361,6 +413,14 @@ void name_entry_load_name(void) {
     REG_DISPCNT |= 0x400;
     REG_DISPCNT |= 0x800;
     REG_DISPCNT |= 0x1000;
+#if EXP_KANA
+    REG_DISPCNT |= 0x2100; // BG0 and window 0: the keyboard's rows
+    REG_WIN0H = 0x00F0;
+    REG_WIN0V = 0x3080;
+    REG_WINOUT = 0x3F3E;
+    grid_page(0);
+    grid_cursor_draw();
+#endif
     for (i = 0; i < 16; i++)
         gMenuWork->name_buf[i] = TEXT_EOS;
     disable_sprites(5, 10);
@@ -472,14 +532,47 @@ void name_entry_input(void) {
         }
     }
 
+#if EXP_KANA
+    // The screen's own keyboard and the name as letters (name_key).
+    grid_move(KEYS_LO(gRepeatKeys));
+    grid_cursor_draw();
+    if (KEYS_LO(gNewKeys) & START_BUTTON) {
+        play_sound_effect(4);
+        gMenuWork->grid_row = GRID_BUTTONS;
+        gMenuWork->grid_col = 2;
+    } else if (KEYS_HI(gNewKeys) & R_BUTTON_HI)
+        name_key(0);
+    else if (KEYS_LO(gNewKeys) & A_BUTTON) {
+        if (gMenuWork->grid_row == GRID_BUTTONS && gMenuWork->grid_col == 2) {
+            gSpriteEntries[4].flags &= (u16)~SPRITE_FLAG_VISIBLE;
+            blank = 1;
+            for (i = 0; (u32)i < 16 && gMenuWork->name_buf[i] != TEXT_EOS; i++)
+                if (gMenuWork->name_buf[i] != 0) {
+                    blank = 0;
+                    break;
+                }
+            if (blank)
+                CpuSet(gMenuWork->name_buf + 0x10, gMenuWork->name_buf, 8);
+            disable_sprites(5, NAME_SPR);
+            disable_sprites(NAME_LINE, 10);
+            render_text_sprites_at(gMenuWork->name_buf, 5, 5, 3, 10, 13, 1, 0);
+            play_sound_effect(7);
+            gGameSubState++;
+        } else if (gMenuWork->grid_row == GRID_BUTTONS)
+            name_key(gMenuWork->grid_col ? GRID_BACK : 0);
+        else if (grid_on_box()) {
+            play_sound_effect(0xD);
+            grid_page(grid_key() - KEY_PAGE);
+        } else
+            name_key(grid_key());
+    } else if (gNewKeys & (B_BUTTON | L_BUTTON))
+        name_key(GRID_BACK);
+    return;
+#endif
+
     if (KEYS_LO(gRepeatKeys) & DPAD_RIGHT) {
         play_sound_effect(2);
         col = gMenuWork->grid_col;
-#if EXP_KANA
-        if (gMenuWork->grid_row == 2 && col >= GRID_BOX)
-            gMenuWork->grid_col = 0;
-        else
-#endif
         if (gMenuWork->grid_row == 3 ? col == 2 : col == 0x19)
             gMenuWork->grid_col = 0;
         else
@@ -489,10 +582,6 @@ void name_entry_input(void) {
         play_sound_effect(2);
         if (gMenuWork->grid_col == 0) {
             gMenuWork->grid_col = gMenuWork->grid_row == 3 ? 2 : 0x19;
-#if EXP_KANA
-            if (gMenuWork->grid_row == 2)
-                gMenuWork->grid_col = GRID_BOX;
-#endif
         } else
             gMenuWork->grid_col--;
     }
@@ -530,15 +619,6 @@ void name_entry_input(void) {
         }
     }
 
-#if EXP_KANA
-    if (gMenuWork->grid_row == 2 && gMenuWork->grid_col > GRID_BOX)
-        gMenuWork->grid_col = GRID_BOX; // row 2 ends in the page box
-    if (KEYS_LO(gNewKeys) & SELECT_BUTTON) {
-        play_sound_effect(2);
-        name_grid_next_page();
-    }
-#endif
-
     if (gMenuWork->grid_row == 3) {
         gSpriteEntries[0].x = gMenuWork->grid_col * 64 - (arrow_offset = (s32)gMenuWork->step / 2 - 0x18);
         gSpriteEntries[0].y = 0x8C;
@@ -557,47 +637,8 @@ void name_entry_input(void) {
         gSpriteEntries[1].frame = 8;
         gSpriteEntries[0].flags |= SPRITE_FLAG_VFLIP;
         gSpriteEntries[1].flags &= (u16)~SPRITE_FLAG_HFLIP;
-#if EXP_KANA
-        if (gMenuWork->grid_row == 2 && gMenuWork->grid_col == GRID_BOX)
-            gSpriteEntries[0].x = gSpriteEntries[1].x = 208; // the box's middle
-#endif
     }
 
-#if EXP_KANA
-    // The keys on the name as letters (name_key): the pages, the voice marks and the name's bytes.
-    if (KEYS_LO(gNewKeys) & START_BUTTON) {
-        play_sound_effect(4);
-        gMenuWork->grid_row = 3;
-        gMenuWork->grid_col = 2;
-    } else if (KEYS_HI(gNewKeys) & R_BUTTON_HI)
-        name_key(0);
-    else if (KEYS_LO(gNewKeys) & A_BUTTON) {
-        if (gMenuWork->grid_row == 3 && gMenuWork->grid_col == 2) {
-            gSpriteEntries[4].flags &= (u16)~SPRITE_FLAG_VISIBLE;
-            blank = 1;
-            for (i = 0; (u32)i < 16 && gMenuWork->name_buf[i] != TEXT_EOS; i++)
-                if (gMenuWork->name_buf[i] != 0) {
-                    blank = 0;
-                    break;
-                }
-            if (blank)
-                CpuSet(gMenuWork->name_buf + 0x10, gMenuWork->name_buf, 8);
-            disable_sprites(5, NAME_SPR);
-            disable_sprites(NAME_LINE, 10);
-            render_text_sprites_at(gMenuWork->name_buf, 5, 5, 3, 10, 13, 1, 0);
-            play_sound_effect(7);
-            gGameSubState++;
-        } else if (gMenuWork->grid_row == 3)
-            name_key(gMenuWork->grid_col ? GRID_BACK : 0);
-        else if (gMenuWork->grid_row == 2 && gMenuWork->grid_col == GRID_BOX) {
-            play_sound_effect(4);
-            name_grid_next_page();
-        } else
-            name_key(name_grid_cell());
-    } else if (gNewKeys & (B_BUTTON | L_BUTTON))
-        name_key(GRID_BACK);
-    return;
-#endif
     if (KEYS_LO(gNewKeys) & START_BUTTON) {
     start:
         play_sound_effect(4);
@@ -714,6 +755,10 @@ void name_entry_fade_out_store_name(void) {
         u32 zero;
 
         REG_DISPCNT &= 0xFDFF;
+#if EXP_KANA
+        REG_DISPCNT &= 0xDEFF;
+        gBg0Scroll.y = 0;
+#endif
         zero = 0;
         CpuFastSet(&zero, (void *)VRAM, 0x01006000);
         switch (gNameEntryMode) {
