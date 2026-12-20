@@ -92,6 +92,12 @@
 #define EXP_OPTION_SCENE 0
 #endif
 
+// Japanese text (include/text/kana.h): a second page of letters, the Medarot 2 Core's font, turned on and off by the code
+// 0xF6 in messages, sprite strings and names; the name entry gets the pages ABC / abc / hiragana / katakana.
+#ifndef EXP_KANA
+#define EXP_KANA 0
+#endif
+
 #if EXP_BIG_SAVE && NUM_MEDABOTS <= 252
 #error "EXP_BIG_SAVE needs 16-bit part ids (NUM_MEDABOTS > 252)"
 #endif

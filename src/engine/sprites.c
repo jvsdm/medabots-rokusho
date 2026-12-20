@@ -4,6 +4,109 @@
 
 #include "global.h"
 #include "constants/sprites.h"
+#include "text/kana.h"
+
+#if EXP_KANA
+// The free tile k, counted from the font's first: the small letters, the two after the font, then the capitals from Z
+// on, borrowed while no sprite shows them.
+#define KANA_TILE(k) ((k) < 26 ? 0x1A + (k) : (k) < KANA_OWN_SLOTS ? 0x4E - 26 + (k) : KANA_SLOTS - 1 - (k))
+#define KANA_FRAME(k) (0x4E + (k)) // its frame, after the Latin letters' (tools/kana_build.py)
+
+static void kana_slot_upload(u32 k) {
+    u32 code = gKanaWork.code[k];
+    if (code != 0 && code < 0xD0)
+        CpuCopy16(gKanaSpriteTiles + (code - 1) * 32, gKanaWork.font + KANA_TILE(k) * 32, 32);
+}
+
+// The sprite font was (re)loaded: the kana go back over it.
+void kana_font_loaded(u8 *dst) {
+    u32 k;
+    gKanaWork.font = dst;
+    for (k = 0; k < KANA_SLOTS; k++)
+        kana_slot_upload(k);
+}
+
+static int kana_slot_shown(u32 k, u32 bias) {
+    u32 i, kana = KANA_FRAME(k) + bias;
+    u32 latin = k < KANA_OWN_SLOTS ? kana : KANA_TILE(k) + bias;
+    for (i = 0; i < 0x80; i++)
+        if ((gSpriteEntries[i].flags & SPRITE_FLAG_ENABLED) && gSpriteEntries[i].frame_table == 0 &&
+            (gSpriteEntries[i].frame == kana || gSpriteEntries[i].frame == latin))
+            return 1;
+    return 0;
+}
+
+// The frame with a kana, loading it on a tile no sprite shows when it is not loaded. bias: the string's frame set.
+static u32 kana_frame(u8 code, u32 bias) {
+    u32 k, n;
+    for (k = 0; k < KANA_SLOTS; k++)
+        if (gKanaWork.code[k] == code)
+            return KANA_FRAME(k);
+    k = gKanaWork.next;
+    if (k >= KANA_OWN_SLOTS)
+        k = 0;
+    for (n = 0; n < KANA_OWN_SLOTS && kana_slot_shown(k, bias); n++)
+        k = k + 1 == KANA_OWN_SLOTS ? 0 : k + 1;
+    if (n == KANA_OWN_SLOTS) {
+        n = k;
+        for (k = KANA_OWN_SLOTS; k < KANA_SLOTS && kana_slot_shown(k, bias); k++)
+            ;
+        if (k == KANA_SLOTS)
+            k = n;
+    }
+    if (k < KANA_OWN_SLOTS)
+        gKanaWork.next = k + 1;
+    gKanaWork.code[k] = code;
+    kana_slot_upload(k);
+    return KANA_FRAME(k);
+}
+
+// A Latin letter's frame; a capital takes its tile back from the kana.
+static u32 kana_latin_frame(u8 code) {
+    u32 tile = gKanaLatinSprite[code & 0x7F] - 1;
+    if (tile < 26 && gKanaWork.code[KANA_SLOTS - 1 - tile] != 0) {
+        gKanaWork.code[KANA_SLOTS - 1 - tile] = 0;
+        CpuCopy16(gKanaCapitalTiles + tile * 32, gKanaWork.font + tile * 32, 32);
+    }
+    return tile;
+}
+
+void kana_sprite_page_reset(void) {
+    gKanaWork.spritePage = 0;
+}
+
+// A letter's width on the string's page; 0xF6 changes the page.
+u32 kana_sprite_width(u8 code) {
+    if (code == TEXT_CODE_KANA) {
+        gKanaWork.spritePage ^= 1;
+        return 0;
+    }
+    return gKanaWork.spritePage ? gKanaWidths[code][0] : gFontWidths[code][0];
+}
+
+static u32 kana_sprite_frame(u8 code, u32 bias) {
+    return (gKanaWork.spritePage ? kana_frame(code, bias) : kana_latin_frame(code)) + bias;
+}
+
+#define SPR_RESET() kana_sprite_page_reset()
+#define SPR_WIDTH(c) kana_sprite_width(c)
+#define SPR_SHOWN(c) ((c) != 0)
+#define SPR_FRAME(c, bias) kana_sprite_frame(c, bias)
+// The page change takes no sprite.
+#define SPR_PAGE(str, i)                                                                                               \
+    if (str[i] == TEXT_CODE_KANA) {                                                                                    \
+        kana_sprite_width(TEXT_CODE_KANA);                                                                             \
+        str++;                                                                                                         \
+        i--;                                                                                                           \
+        continue;                                                                                                      \
+    }
+#else
+#define SPR_RESET()
+#define SPR_WIDTH(c) gFontWidths[c][0]
+#define SPR_SHOWN(c) ((c) != 0)
+#define SPR_FRAME(c, bias) ((c) - 1 + (bias))
+#define SPR_PAGE(str, i)
+#endif
 
 // Message step: fills the 104 window tiles at VRAM 0x280 with colour 1 (the window background).
 void message_fill_window_tiles(void) {
@@ -115,8 +218,9 @@ void render_text_sprites_at(u8 *str, u8 slot, u32 x, u32 y, u8 width, u8 pal, u8
     x *= 8;
     y *= 8;
     len = 0;
+    SPR_RESET();
     for (i = 0; str[i] != 0xFE; i++)
-        len += gFontWidths[str[i]][0];
+        len += SPR_WIDTH(str[i]);
     w = width * 8;
     if (len <= w) {
         switch (align) {
@@ -145,8 +249,10 @@ void render_text_sprites_at(u8 *str, u8 slot, u32 x, u32 y, u8 width, u8 pal, u8
             break;
         }
     }
+    SPR_RESET();
     for (i = 0; str[i] != 0xFE; i++) {
-        if (str[i] != 0) {
+        SPR_PAGE(str, i)
+        if (SPR_SHOWN(str[i])) {
             gSpriteEntries[slot + i].flags =
                 SPRITE_PRIORITY(prio) | SPRITE_FLAG_ENABLED | SPRITE_FLAG_VISIBLE | SPRITE_FLAG_PART_PALETTE;
             gSpriteEntries[slot + i].x = x;
@@ -154,9 +260,9 @@ void render_text_sprites_at(u8 *str, u8 slot, u32 x, u32 y, u8 width, u8 pal, u8
             gSpriteEntries[slot + i].palette = pal;
             gSpriteEntries[slot + i].frame_table = 0;
             gSpriteEntries[slot + i].order = ((3 & ~prio) << 6) + 0x3F;
-            gSpriteEntries[slot + i].frame = str[i] - 1;
+            gSpriteEntries[slot + i].frame = SPR_FRAME(str[i], 0);
         }
-        x += gFontWidths[str[i]][0];
+        x += SPR_WIDTH(str[i]);
     }
 }
 
@@ -169,8 +275,9 @@ void render_text_sprites_offset(u8 *str, u8 slot, u32 x, u32 y, u8 width, u8 pal
     x = x * 8 + dx;
     y = y * 8 + dy;
     len = 0;
+    SPR_RESET();
     for (i = 0; str[i] != 0xFE; i++)
-        len += gFontWidths[str[i]][0];
+        len += SPR_WIDTH(str[i]);
     w = width * 8;
     if (len <= w) {
         switch (align) {
@@ -199,8 +306,10 @@ void render_text_sprites_offset(u8 *str, u8 slot, u32 x, u32 y, u8 width, u8 pal
             break;
         }
     }
+    SPR_RESET();
     for (i = 0; str[i] != 0xFE; i++) {
-        if (str[i] != 0) {
+        SPR_PAGE(str, i)
+        if (SPR_SHOWN(str[i])) {
             gSpriteEntries[slot + i].flags =
                 SPRITE_PRIORITY(prio) | SPRITE_FLAG_ENABLED | SPRITE_FLAG_VISIBLE | SPRITE_FLAG_PART_PALETTE;
             gSpriteEntries[slot + i].x = x;
@@ -208,9 +317,9 @@ void render_text_sprites_offset(u8 *str, u8 slot, u32 x, u32 y, u8 width, u8 pal
             gSpriteEntries[slot + i].palette = pal;
             gSpriteEntries[slot + i].frame_table = 0;
             gSpriteEntries[slot + i].order = ((3 & ~prio) << 6) + 0x3F;
-            gSpriteEntries[slot + i].frame = str[i] - 1;
+            gSpriteEntries[slot + i].frame = SPR_FRAME(str[i], 0);
         }
-        x += gFontWidths[str[i]][0];
+        x += SPR_WIDTH(str[i]);
     }
 }
 
@@ -222,8 +331,9 @@ void render_text_string_to_sprites(u8 *str, u8 slot, u32 x, u32 y, u8 width, u8 
     x *= 8;
     y *= 8;
     len = 0;
+    SPR_RESET();
     for (i = 0; str[i] != 0xFE; i++)
-        len += gFontWidths[str[i]][0];
+        len += SPR_WIDTH(str[i]);
     w = width * 8;
     if (len <= w) {
         switch (align) {
@@ -252,8 +362,10 @@ void render_text_string_to_sprites(u8 *str, u8 slot, u32 x, u32 y, u8 width, u8 
             break;
         }
     }
+    SPR_RESET();
     for (i = 0; str[i] != 0xFE; i++) {
-        if (str[i] != 0) {
+        SPR_PAGE(str, i)
+        if (SPR_SHOWN(str[i])) {
             gSpriteEntries[slot + i].flags =
                 SPRITE_PRIORITY(prio) | SPRITE_FLAG_ENABLED | SPRITE_FLAG_VISIBLE | SPRITE_FLAG_PART_PALETTE;
             gSpriteEntries[slot + i].x = x;
@@ -261,9 +373,9 @@ void render_text_string_to_sprites(u8 *str, u8 slot, u32 x, u32 y, u8 width, u8 
             gSpriteEntries[slot + i].palette = pal;
             gSpriteEntries[slot + i].frame_table = 0;
             gSpriteEntries[slot + i].order = ((3 & ~prio) << 6) + 0x3F;
-            gSpriteEntries[slot + i].frame = str[i] + 0x85FF;
+            gSpriteEntries[slot + i].frame = SPR_FRAME(str[i], 0x8600);
         }
-        x += gFontWidths[str[i]][0];
+        x += SPR_WIDTH(str[i]);
     }
 }
 

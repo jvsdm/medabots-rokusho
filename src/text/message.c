@@ -7,6 +7,13 @@
 // constants/text.h. Draws through engine/tilemap and engine/palette_blend; used by every scene with text.
 
 #include "global.h"
+#include "text/kana.h"
+
+#if EXP_KANA
+// The main font's lookups go to the kana font while its page is on (the alternate font, 0xF8, stays as it is).
+#define gFontWidths (gKanaWork.messagePage ? gKanaWidths : gFontWidths)
+#define gFontGlyphs (gKanaWork.messagePage ? gKanaGlyphs : gFontGlyphs)
+#endif
 
 static void message_cmd_skip(void);
 static void message_cmd_portrait(void);
@@ -18,6 +25,9 @@ void text_window_init(u8 keep_palettes, u8 portrait_mode, u32 no_frame) {
     u8 no_frame_u8 = no_frame;
 
     mem_fill8((u8 *)&gGameWork, 0x28, 0);
+#if EXP_KANA
+    gKanaWork.messagePage = 0;
+#endif
     gGameWork.msgKeepPalettes = keep_palettes;
     gGameWork.portraitMode = portrait_mode;
     gGameWork.noWindowFrame = no_frame_u8;
@@ -45,6 +55,9 @@ void message_next(void) {
     gGameWork.varPos = 0;
     gGameWork.cursorBlink = 0;
     gGameWork.altFont = 0;
+#if EXP_KANA
+    gKanaWork.messagePage = 0;
+#endif
 }
 
 u32 run_message(const void *msg) {
@@ -186,6 +199,12 @@ void message_print_step(void) {
             gGameWork.altFont ^= 1;
             gGameWork.msgPos++;
             break;
+#if EXP_KANA
+        case TEXT_CODE_KANA:
+            gKanaWork.messagePage ^= 1;
+            gGameWork.msgPos++;
+            break;
+#endif
         case TEXT_CODE_END:
             message_cmd_end();
             gGameWork.msgStopPrint = 1;
@@ -298,11 +317,20 @@ void text_render_glyph_step(void) {
     if (gGameWork.wordFits == 0) {
         u8 done;
 
+#if EXP_KANA
+        u8 page = gKanaWork.messagePage;
+#endif
+
         width = 0;
         shift = 0;
         done = 0;
         while (!done) {
             ch = gGameWork.msgText[gGameWork.msgPos + shift++];
+#if EXP_KANA
+            if (ch == TEXT_CODE_KANA) // a page change has no width (the page is put back below)
+                gKanaWork.messagePage ^= 1;
+            else
+#endif
             if (gGameWork.altFont)
                 width += gAltFontWidths[ch][0];
             else
@@ -318,6 +346,9 @@ void text_render_glyph_step(void) {
                     width += gFontWidths[0][0];
             }
         }
+#if EXP_KANA
+        gKanaWork.messagePage = page;
+#endif
         gGameWork.wordPixelsLeft = width;
         if (gGameWork.penX + width > 0xD0)
             gGameWork.lineFull = 1;
@@ -407,6 +438,11 @@ void message_print_var_step(void) {
                 break;
             }
             glyph = gGameWork.varText[gGameWork.varPos + n++];
+#if EXP_KANA
+            if (glyph == TEXT_CODE_KANA)
+                gKanaWork.messagePage ^= 1;
+            else
+#endif
             if (gGameWork.altFont)
                 w += gAltFontWidths[glyph][0];
             else
@@ -415,6 +451,9 @@ void message_print_var_step(void) {
             if (glyph > TEXT_CODE_WAIT) // any control code but TEXT_CODE_WAIT ends the word
                 done = 1;
         } while (!done);
+#if EXP_KANA
+        gKanaWork.messagePage = 0; // a string starts and ends on the Latin page (tools/text_codec.py)
+#endif
         gGameWork.wordPixelsLeft = w;
         if (gGameWork.penX + w > 0xD0)
             gGameWork.lineFull = 1;
@@ -422,6 +461,12 @@ void message_print_var_step(void) {
             gGameWork.wordFits = 1;
     }
     if (gGameWork.lineFull == 0) {
+#if EXP_KANA
+        while (gGameWork.varText[gGameWork.varPos] == TEXT_CODE_KANA) {
+            gKanaWork.messagePage ^= 1;
+            gGameWork.varPos++;
+        }
+#endif
         glyph = gGameWork.varText[gGameWork.varPos];
         if (gGameWork.altFont)
             w = gAltFontWidths[glyph][0];
@@ -468,6 +513,9 @@ void message_print_var_step(void) {
         if (gGameWork.wordPixelsLeft == 0) {
             gGameWork.wordFits = 0;
             gGameWork.msgPos += 2;
+#if EXP_KANA
+            gKanaWork.messagePage = 0;
+#endif
         }
         gGameWork.varPos++;
     }

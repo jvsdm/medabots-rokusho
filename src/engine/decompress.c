@@ -2,6 +2,7 @@
 // 16-bit-write variant or the byte-wise one by destination address. Used by all graphics loaders.
 
 #include "global.h"
+#include "text/kana.h"
 
 // Byte-wise LZ decoder for WRAM destinations.
 static u32 lz_decompress_bytes(const u8 *src, u8 *dst, u32 size);
@@ -11,6 +12,13 @@ static u32 lz_decompress_halfwords(const u8 *src, void *dst);
 u32 lz_decompress_dispatch(const u8 *src, void *dst) {
     if (src[0] != 'L' || src[1] != 'e')
         return 0;
+#if EXP_KANA
+    if (src == gSpriteFontTiles) {
+        u32 size = lz_decompress_halfwords(src, dst);
+        kana_font_loaded(dst);
+        return size;
+    }
+#endif
     if ((u32)dst - 0x04000001 <= 0x03FFFFFE)
         return lz_decompress_halfwords(src, dst);
     else
